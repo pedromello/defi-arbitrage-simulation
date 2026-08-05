@@ -4,6 +4,14 @@ This repository implements quantitative models and simulations based on the empi
 
 In decentralized finance, a primary risk of cross-chain arbitrage is **non-atomicity**. Unlike single-chain swaps, cross-chain swaps require sequential transaction execution across unsynchronized blockchains. If the first transaction succeeds, the arbitrage capital is exposed to market volatility during the **Execution Gap ($\Delta T$)** before the second transaction confirms.
 
+> **New:** the `xchain_risk/` package generalises these scripts into a
+> config-driven pipeline covering the **full** metric `R = R_C + R_CC` (the
+> scripts below model `R_CC` only), and pairs the closed form with a Monte
+> Carlo that plays out individual arbitrage attempts. See
+> [section 5](#5-the-xchain_risk-pipeline-full-r--r_c--r_cc) and
+> [`RISK_METRIC.md`](RISK_METRIC.md). The two implementations are verified to
+> agree — run `python verify_consistency.py`.
+
 ---
 
 ## 1. The Restructured Model Architecture
@@ -129,3 +137,107 @@ The chart shows the transition of trade viability as second-leg execution failur
 #### 3. Combined $R_{CC}$ Risk Distribution
 The final risk distribution combining the stochastic latency risk and the baseline failure penalty.
 ![Combined Risk Distribution](r_cc_combined_distribution.png)
+
+---
+
+## 5. The `xchain_risk` Pipeline (full $R = R_C + R_{CC}$)
+
+The three scripts above isolate the cross-chain overhead $R_{CC}$. The
+`xchain_risk/` package implements the **complete** Section VI metric — adding
+the single-chain component $R_C$ that those scripts omit — and replaces the
+hardcoded-baseline pattern with a config-driven run.
+
+$$R_C = \lambda_1 \cdot T \cdot \sum_{k=1}^{K}\sigma_k \;+\; \lambda_2 \cdot \sum_{k=1}^{K} f_k(V) \;+\; \lambda_3 \cdot T \cdot \tau$$
+
+### Running it
+
+```bash
+python -m xchain_risk.run --config xchain_risk/config.yaml --out results/
+```
+
+One YAML file defines the entire study — scenarios, sweeps, grid, revenue
+bands. Six tidy CSVs plus `manifest.json` (config echo, versions, seeds) come
+out. Verified bit-for-bit reproducible across runs.
+
+| output | contents |
+| :--- | :--- |
+| `results/scenarios.csv` | all six terms, $R_C$, $R_{CC}$, $R$, Monte Carlo summary, breakeven revenue |
+| `results/sweeps.csv` | one-at-a-time sensitivity |
+| `results/grid.csv` | two-way $p_e \times T_2$ grid |
+| `results/ordering.csv` | leg-ordering comparison |
+| `results/viability.csv` | revenue band × scenario viability |
+| `results/ablation.csv` | per-term formula-vs-simulation deltas with standard errors |
+
+### Consistency with the original scripts
+
+`verify_consistency.py` asserts the two implementations are the same model in
+different units (seconds/fractional margin vs blocks/USD). Feeding the original
+simulation's own sampled means into the closed form reproduces its Monte Carlo
+result to nine decimals:
+
+```
+original scripts   E[T]=2.9325  E[dT]=2.0371  E[T2]=4.9696
+                   E[R_time]=0.0151549   E[R_cc]=0.0551549
+xchain_risk        R_time  =0.0151549   R_CC   =0.0551549
+```
+
+### Key findings
+
+**Cross-chain overhead dominates.** The same arbitrage costs $R = 0.154$ on one
+chain and $R = 0.412$ across two. In seven of eight cross-chain scenarios more
+than half of $R$ comes from $R_{CC}$; where pools are stable it is 72%.
+
+![Risk anatomy](fig1_risk_anatomy.png)
+
+**Execution ordering is free.** Only leg-2 pools are charged the extra
+$(T_2 - T)\sigma_k$ exposure, so orienting the cycle to put volatile pools in
+leg 1 drops $R$ from $0.820$ to $0.616$ — $\Delta R = 0.204$ from sequencing
+alone. No effect when both legs have equal volatility.
+
+**Two terms of $R$ over-charge.** Switching off one risk source at a time and
+comparing the formula's drop against the simulation's (200,000 trials each):
+
+| risk source removed | $\Delta R$ formula | $\Delta R$ simulated | over-charge |
+| :--- | ---: | ---: | ---: |
+| slippage | 0.040 | 0.036 ± 0.001 | 1.11× |
+| leg-2 failure ($p_e$) | 0.100 | 0.095 ± 0.001 | 1.06× |
+| competition ($\tau$) | 0.068 | 0.019 ± 0.001 | **3.55×** |
+| price drift ($\sigma$) | 0.204 | −0.001 ± 0.001 | **no measurable effect** |
+
+Slippage and non-atomicity are sound. The competition term assesses
+$\tau(T + T_2)$ although the race can only be lost during $T$ — once leg 1
+lands the opportunity is captured. The price-drift term charges 0.204 against a
+measured mean cost indistinguishable from zero, because symmetric drift widens
+the outcome *spread* without shifting its *mean*.
+
+$R$ is therefore a **conservative screening score**, not an unbiased revenue
+forecast. It is kept exactly as published; `results/ablation.csv` documents the
+gap.
+
+![Sensitivity sweeps](fig2_sensitivity.png)
+
+**No single trade returns the risk-adjusted expectation.** Realised PnL is
+trimodal — full loss, minus-gas, or near-full success — and $(1-R)G$ falls in
+the empty gap between the modes. At baseline $R$ predicts 58.8 USD on a 100 USD
+opportunity while the median outcome is 95.1 USD and 92.8% of attempts profit.
+$R$ describes the long-run average of a large book of attempts, never a single
+trade.
+
+![Arbitrageur view](fig3_arbitrageur_view.png)
+
+### Two extensions beyond the paper
+
+Both switchable, both flagged in `model.py`:
+
+1. **$f_k(V)$** — the paper leaves the slippage function unspecified.
+   `model.cpmm_slippage` derives $f_k(V) = v/(1+v)$ from the constant-product
+   bonding curve, with $v$ = trade size / pool reserve.
+2. **Time exponent on price drift** — the paper writes the term linear in $T$;
+   `RiskParams.vol_time_exp` defaults to `1.0` (the paper's form), set `0.5`
+   for the diffusion reading.
+
+### Caveats
+
+Every $\sigma_k$, $\tau$, and $p_e$ is assumed, not measured — the paper does
+not report them. Scenario *rankings* are robust; absolute $R$ values are only
+as good as those assumptions. All live in `config.yaml`.
