@@ -241,3 +241,32 @@ Both switchable, both flagged in `model.py`:
 Every $\sigma_k$, $\tau$, and $p_e$ is assumed, not measured — the paper does
 not report them. Scenario *rankings* are robust; absolute $R$ values are only
 as good as those assumptions. All live in `config.yaml`.
+
+### 5.1 `R_C` decomposition and trading intuition
+
+`RISK_METRIC.md` §10 decomposes the single-chain component the same way §6
+decomposes the cross-chain one, with a practitioner reading of each result:
+
+- **`R_C`'s own terms are sound.** Slippage over-charges by 1.03×, competition
+  by 1.04×, against 200k-trial Monte Carlo. The 3.55× competition over-charge
+  seen cross-chain is entirely an `R_CC` defect — `l3·T2·τ` charges a race that
+  cannot be lost once leg 1 lands.
+- **One-at-a-time ablation is valid here.** A full 2³ factorial puts the
+  mechanism interaction at −2.5%.
+- **The `σ` term is a tail charge in a mean's slot.** It has no resolvable
+  effect on mean PnL, but what it charges tracks the 5th-percentile shortfall
+  with `R² = 1.00000` through the origin. It belongs in a VaR channel, not in
+  `R`.
+- **`R` alone cannot rank opportunities.** Two scenarios with nearly the same
+  `R` (0.461 vs 0.472) differ in loss probability by 2.3% vs 28.8%. The term
+  mix is what distinguishes them.
+- **Latency is the top lever in 6 of 7 scenarios** because `T` appears in two
+  of the three terms. The exception is thin liquidity, where trade size
+  dominates.
+- **Optimal size is scale-free:** `V* ≈ (m/2K)·L`, with profit
+  `≈ m²L/(4K) − gas`. Profit scales as the *square* of the edge.
+
+Reproduce: `PYTHONPATH=. python -m xchain_risk.run --config
+xchain_risk/config.yaml --out results` plus the tables listed in
+`RISK_METRIC.md` §8. Unit conventions are pinned by
+`PYTHONPATH=. python -m xchain_risk.test_units`.

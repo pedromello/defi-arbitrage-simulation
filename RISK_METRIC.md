@@ -266,6 +266,13 @@ overstated.
 | `results/viability.csv` | revenue band × scenario viability |
 | `results/ablation.csv` | per-term formula-vs-simulation deltas with standard errors |
 | `results/manifest.json` | config echo, versions, seeds |
+| `results/ablation_RC.csv` | single-chain per-term ablation (Section 10.2) |
+| `results/factorial_RC.csv` | full 2³ mechanism factorial, additivity check (Section 10.3) |
+| `results/sigma_channels.csv` | `sigma` swept against mean, sd, 5th pct, expected shortfall (Section 10.4) |
+| `results/scenarios_RC.csv` | seven single-chain scenarios, terms + Monte Carlo outcomes (Section 10.5) |
+| `results/elasticity_RC.csv` | `d ln R / d ln x` per lever per scenario (Section 10.6) |
+| `results/T_sweep_RC.csv` | terms and outcomes vs inclusion delay `T` (Section 10.7) |
+| `results/sizing_RC.csv` | optimal notional vs edge and pool depth (Section 10.8) |
 
 ## 9. Caveats
 
@@ -282,3 +289,204 @@ overstated.
 - `f_k(V)` is this implementation's derivation, not the authors'. It is
   labelled as such in `model.py` and can be replaced without touching anything
   else.
+
+---
+
+## 10. Decomposing `R_C` (single-chain)
+
+Section 6 measured the terms of the *cross-chain* metric. That ablation zeroes
+`sigma` and `tau` globally, so it strikes the `R_C` and `R_CC` terms together
+and every per-term number there is a blend. This section isolates `R_C` by
+running `scenarios.single_chain()` (`K1 = K`, `K2 = 0`, `T2 = T`), which zeroes
+the `(T2 - T)` drift term.
+
+### 10.1 The three terms
+
+    price_C       = l1 * T^e * sum_k sigma_k     # prices move while you wait
+    slippage_C    = l2 * sum_k f_k(V)           # your own trade moves the price
+    competition_C = l3 * T * tau                # a rival lands first
+
+On the baseline preset (`T = 11.34` blocks [paper], `sigma = 0.0030`,
+`V/L = 0.01`, `tau = 0.002`, `K = 3`, `l3 = 0.5`):
+
+| term | arithmetic | value | share of `R` |
+|:--|:--|--:|--:|
+| price drift | `1.0 * 11.34 * 0.0090` | 0.10206 | 66.1% |
+| slippage | `1.0 * 3 * (0.01/1.01)` | 0.02970 | 19.2% |
+| competition | `0.5 * 11.34 * 0.0020` | 0.01134 | 14.7% |
+| **`R`** | | **0.15444** | |
+
+`single_chain` halves `l3` deliberately: with `K2 = 0` the paper's equation
+still charges `l3 * T * tau` and `l3 * T2 * tau`, and `T2 = T` makes these the
+same quantity twice. The halving cancels that artifact so `competition_C +
+competition_CC` equals one charge. Part of the competition cost therefore
+appears in `R_CC` on this preset, and comparisons must use total `R`.
+
+### 10.2 Per-term ablation — `results/ablation_RC.csv`
+
+200,000 trials per row, bootstrap standard errors, `G = 100 USD`,
+`gas = 0.36 USD`:
+
+| term removed | `dR` formula | `dR` simulated | over-charge |
+|:--|--:|--:|--:|
+| slippage (`V=0`) | 0.02970 | 0.02883 ± 0.00049 | **1.03x** |
+| competition (`tau=0`) | 0.02268 | 0.02183 ± 0.00036 | **1.04x** |
+| price drift (`sigma=0`) | 0.10206 | 0.00043 ± 0.00047 | unresolved |
+
+Both resolvable terms charge within 4% of what the simulated arbitrageur
+actually loses. **`R_C`'s own terms are sound.** The 3.55x over-charge reported
+for competition in Section 6 is entirely an `R_CC` defect: `competition_CC`
+charges `l3 * T2 * tau`, a race over the second window, but once leg 1 lands the
+opportunity is captured and cannot be sniped — panel (a) below.
+
+![R_C decomposition](fig4_RC_decomposition.png)
+
+Panel (b) is the additivity check of Section 10.3; panel (c) is the `sigma`
+tail-channel regression of Section 10.4.
+
+### 10.3 Is one-at-a-time ablation valid? — `results/factorial_RC.csv`
+
+Decomposition is exact for the formula (`R` is a sum) but not automatically for
+the simulation, where mechanisms can compound — slippage shrinks the position
+that drift then acts on. A full 2^3 factorial over the three mechanisms gives:
+
+    sum of individual effects  0.0514
+    joint effect               0.0514
+    interaction               -2.5%
+
+Small enough that one-at-a-time ablation is sound on this preset. Re-check it on
+`cross-chain, thin liquidity`, where `slippage_C` is an order of magnitude
+larger.
+
+### 10.4 The `sigma` term is a tail charge in a mean's slot
+
+Section 6 recorded that `sigma` has no resolvable effect on mean PnL. That
+finding stands (0.0004 +/- 0.0005), and the mechanism is symmetry: drift is as
+likely up as down, so it cancels in expectation.
+
+It does not cancel in the tail. Sweeping `sigma` and regressing what the term
+charges against the 5th-percentile shortfall it induces
+(`results/sigma_channels.csv`):
+
+    dR_analytic = 3.06 * (5th-pct shortfall) + 0.0002      R^2 = 1.00000
+
+| `sigma` | `R` | mean PnL | 5th pct |
+|--:|--:|--:|--:|
+| 0.000 | 0.052 | 94.47 | 96.67 |
+| 0.003 | 0.154 | 94.56 | 93.34 |
+| 0.024 | 0.869 | 94.46 | 69.98 |
+
+An `R^2` of 1.00000 through the origin is not a miscalibrated term. It is a
+correctly shaped **tail-risk** charge that has been summed into an
+**expected-value** score. The risk is real; the accounting slot is wrong. The
+practical consequence: `sigma` belongs in a VaR channel (which
+`cross_chain_arbitrage_sim.py` already computes), not in `R`.
+
+This also resolves a tension in `paper_documentation/insights_and_findings.md`,
+which justifies fast-RPC infrastructure by an expected-value loss the simulation
+does not show. The advice is right; the stated mechanism is not.
+
+### 10.5 Scenario behaviour — `results/scenarios_RC.csv`
+
+Seven single-chain situations recognisable *before* committing capital:
+
+![R_C across scenarios](fig5_RC_scenarios.png)
+
+| scenario | price | slippage | competition | `R` | mean | 5th pct | P(loss) |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| stable pools, quiet | 0.027 | 0.030 | 0.023 | 0.080 | 94.16 | 95.46 | 2.3% |
+| deep pools, big size | 0.102 | 0.003 | 0.023 | 0.128 | 96.81 | 95.68 | 2.2% |
+| baseline (major pools) | 0.102 | 0.030 | 0.023 | 0.154 | 94.20 | 93.01 | 2.2% |
+| fast inclusion (5.09 bl) | 0.046 | 0.030 | 0.016 | 0.092 | 95.35 | 94.30 | 1.0% |
+| thin liquidity (8%) | 0.102 | 0.222 | 0.023 | 0.347 | 75.37 | 73.77 | 2.2% |
+| volatile alt pools | 0.408 | 0.030 | 0.023 | 0.461 | 94.19 | 83.08 | 2.3% |
+| contested (botted) | 0.102 | 0.030 | 0.340 | 0.472 | 68.37 | **-0.68** | **28.8%** |
+
+The last two rows carry nearly the same `R` (0.461 vs 0.472) for entirely
+different reasons, and they are not equally survivable: the volatile row loses
+2.3% of the time, the contested row 28.8%, with a 5th-percentile outcome of
+-0.68 USD (gas spent, nothing returned). **`R` alone cannot rank opportunities;
+the term mix can.**
+
+### 10.6 Which lever pays — `results/elasticity_RC.csv`
+
+Elasticity `d ln R / d ln x`, i.e. percent reduction in `R` per percent
+improvement in each lever:
+
+| scenario | `T` speed | `sigma` pool | `V/L` size | `tau` crowding | best |
+|:--|--:|--:|--:|--:|:--|
+| stable pools, quiet | 0.63 | 0.34 | 0.37 | 0.28 | `T` |
+| baseline | 0.81 | 0.66 | 0.19 | 0.15 | `T` |
+| volatile alt pools | 0.94 | 0.89 | 0.06 | 0.05 | `T` |
+| thin liquidity (8%) | 0.36 | 0.29 | **0.59** | 0.07 | `V/L` |
+| contested (botted) | 0.94 | 0.22 | 0.06 | **0.72** | `T` |
+| fast inclusion | 0.61 | 0.50 | 0.32 | 0.18 | `T` |
+| deep pools, big size | 0.98 | 0.80 | 0.02 | 0.18 | `T` |
+
+`T` dominates in 6 of 7 scenarios, because it appears in *two* of the three
+terms — cutting latency shrinks drift and competition together. Slippage is the
+only term independent of `T`. The exception is thin liquidity, where size beats
+speed: faster execution cannot offset your own price impact.
+
+### 10.7 The latency cliff — `results/T_sweep_RC.csv`
+
+Frontrunning is a Poisson race, `P(frontrun) = 1 - exp(-tau*T)`, and a lost race
+returns nothing while still costing gas. The threshold where the
+5th-percentile outcome flips from profit to total loss:
+
+| `tau` | `P = 5%` at | `P = 25%` at |
+|:--|--:|--:|
+| 0.002 (quiet) | `T` = 25.6 blocks | `T` = 143.8 blocks |
+| 0.030 (contested) | `T` = **1.71 blocks** | `T` = 9.6 blocks |
+
+The paper's measured mean duration is 11.34 blocks [paper] — comfortably inside
+the quiet threshold, hopelessly outside the contested one. Identical latency,
+opposite verdict.
+
+### 10.8 Optimal trade size — `results/sizing_RC.csv`
+
+Net profit in USD for edge `m` on a pool of reserve `L` with `K` swaps:
+
+    net(V) = m*V - K * (v/(1+v)) * V - gas,     v = V/L
+
+Maximising gives, exact to first order in `m` and within 2.5% over the tested
+range (`m` from 0.3% to 10%; the approximation degrades as `m` grows — 0.08% at
+`m = 0.3%`, 2.5% at `m = 10%`):
+
+    V* ~= (m / 2K) * L          net(V*) ~= m^2 * L / (4K) - gas
+
+Two consequences. The optimal *fraction* of the pool is scale-free — it does not
+depend on `L` at all. And profit scales as `m^2`, so doubling the edge
+quadruples profit, while halving the swap count `K` doubles it.
+
+At `m = 0.3%`, `L = 500k USD`, `K = 3`, `gas = 0.68 USD` [paper, PancakeSwap
+3-swap] the optimum is **-0.30 USD**. The fee exceeds the entire theoretical
+maximum: that opportunity is unprofitable at *every* size, and no latency
+improvement changes it.
+
+### 10.9 Unit convention: notional vs revenue
+
+`cpmm_slippage(V/L)` and `sigma` are fractions of the traded **notional** `V`,
+while `R` is a fraction of gross **revenue** `G`. The paper's equation carries
+no `V/G` factor, i.e. it implicitly assumes `V == G`.
+
+`RiskParams.notional_usd` makes that assumption explicit:
+
+- `None` (default) — reproduces the paper's convention exactly. Every number in
+  this document and every CSV in `results/` uses it.
+- a value — charges slippage and drift on the notional they physically act on,
+  via `model.revenue_scale`.
+
+`xchain_risk/test_units.py` pins both: that the default reproduces the published
+`R = 0.15444`, mean 94.45, 5th pct 93.33; and that with `notional_usd` set the
+simulator reproduces the independent closed-form optimum of Section 10.8 to
+within 0.05 USD. Section 10.8 is computed in USD directly and does not depend on
+the simulator.
+
+### 10.10 Untested modelling choice
+
+`price_C` is linear in `T`. A diffusive reading would make exposure grow as
+`sqrt(T)`; at `T = 11.34` the two differ by a factor of ~3.4, a large share of
+the over-charge in Section 6. `RiskParams.vol_time_exp` switches between them
+(default `1.0` = the paper's reading) and the same ablation machinery tests it.
+Not run here.

@@ -13,6 +13,7 @@ from .model import (
     RiskBreakdown,
     risk,
     net_revenue,
+    revenue_scale,
     breakeven_revenue,
     better_ordering,
     cpmm_slippage,
@@ -22,7 +23,7 @@ from .model import (
 from .sim import ExecutionOutcome, simulate_execution, sweep, scenario_frame
 
 __all__ = [
-    "RiskParams", "RiskBreakdown", "risk", "net_revenue", "breakeven_revenue",
+    "RiskParams", "RiskBreakdown", "risk", "net_revenue", "revenue_scale", "breakeven_revenue",
     "better_ordering", "cpmm_slippage", "cpmm_output", "competition_survival",
     "ExecutionOutcome", "simulate_execution", "sweep", "scenario_frame",
 ]

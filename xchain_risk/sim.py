@@ -41,7 +41,7 @@ from typing import Callable, Iterable, Sequence
 import numpy as np
 import pandas as pd
 
-from .model import RiskParams, cpmm_slippage, risk
+from .model import RiskParams, cpmm_slippage, revenue_scale, risk
 
 __all__ = [
     "ExecutionOutcome",
@@ -130,7 +130,11 @@ def simulate_execution(
     status[lost_race] = "frontrun"
     status[~lost_race & leg2_fail] = "leg2_failed"
 
-    pnl = G_expected * (1.0 + total_drift - slip) - gas_usd
+    # `total_drift` and `slip` are fractions of the traded NOTIONAL, whereas
+    # G_expected is revenue.  scale = V / G converts them; it is 1.0 in the
+    # paper's implicit V == G convention (notional_usd=None).
+    scale = revenue_scale(p, G_expected)
+    pnl = G_expected * (1.0 + scale * (total_drift - slip)) - gas_usd
     pnl[lost_race] = -gas_usd
     if charge_loss_on_leg2_failure:
         pnl[~lost_race & leg2_fail] = -G_expected - gas_usd

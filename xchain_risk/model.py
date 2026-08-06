@@ -64,6 +64,7 @@ __all__ = [
     "competition_survival",
     "risk",
     "net_revenue",
+    "revenue_scale",
     "breakeven_revenue",
     "better_ordering",
 ]
@@ -162,6 +163,15 @@ class RiskParams:
     depth_ratio: Sequence[float] | float = 0.01
     fee: float = 0.0
 
+    # --- trade size in the same currency as G_expected -------------------
+    # `f_k(V)` and `sigma` are fractions of the *notional* V, but R is
+    # expressed as a fraction of *revenue* G.  The two coincide only when
+    # V == G, which is the paper's implicit convention (its Eq. for R has no
+    # V/G factor).  Leave this None to reproduce that convention exactly;
+    # set it to the real trade size to charge slippage and drift on the base
+    # they physically act on.  See `revenue_scale`.
+    notional_usd: float | None = None
+
     # --- competition arrival rate per unit time ---
     tau: float = 0.01
 
@@ -257,6 +267,24 @@ def risk(p: RiskParams) -> RiskBreakdown:
         competition_CC=p.l3 * p.T2 * p.tau,
         atomicity_CC=2.0 * p.p_e,
     )
+
+
+def revenue_scale(p: RiskParams, G_expected: float) -> float:
+    """Factor converting a *fraction of notional* into a *fraction of revenue*.
+
+    `cpmm_slippage` and `sigma` are both fractions of the traded notional V,
+    while R is defined as a fraction of the gross revenue G.  A cost of x*V
+    is a cost of x*(V/G) in R's units.  The paper writes R with no such
+    factor, i.e. it implicitly sets V = G; `notional_usd=None` reproduces
+    that.  Setting `notional_usd` charges the costs on the base they act on.
+
+    Returns 1.0 in the paper's convention, else V / G_expected.
+    """
+    if p.notional_usd is None:
+        return 1.0
+    if G_expected <= 0:
+        raise ValueError("G_expected must be > 0 to scale notional-based costs")
+    return float(p.notional_usd) / float(G_expected)
 
 
 def net_revenue(G_expected: float, p: RiskParams) -> float:
