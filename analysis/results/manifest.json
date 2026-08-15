@@ -1,0 +1,217 @@
+{
+  "study": "risk-metric-sensitivity",
+  "git_commit": "243eb5d35e27a4973b3a20e9fbdf7a5e27766883",
+  "pinned_commit": "243eb5d35e27a4973b3a20e9fbdf7a5e27766883",
+  "commit_matches_pin": true,
+  "config_sha256_16": "7b325fbbaf9d3d79",
+  "master_seed": 20260815,
+  "n_trials": 200000,
+  "tables": {
+    "main_equivalence": {
+      "rows": 4,
+      "cols": [
+        "T",
+        "delta_T",
+        "sigma",
+        "tau",
+        "p_e",
+        "main_R_cc",
+        "pipeline_R_CC",
+        "abs_difference"
+      ]
+    },
+    "term_decomposition": {
+      "rows": 6,
+      "cols": [
+        "term",
+        "latex",
+        "value",
+        "share_of_R",
+        "group",
+        "cumulative_share"
+      ]
+    },
+    "term_variance": {
+      "rows": 6,
+      "cols": [
+        "term",
+        "latex",
+        "mean",
+        "sd",
+        "share_of_mean_R",
+        "share_of_var_R"
+      ]
+    },
+    "sobol_nominal": {
+      "rows": 10,
+      "cols": [
+        "parameter",
+        "box_low",
+        "box_high",
+        "S1",
+        "S1_conf",
+        "ST",
+        "ST_conf",
+        "interaction_share",
+        "box",
+        "kind"
+      ]
+    },
+    "sobol_narrow": {
+      "rows": 10,
+      "cols": [
+        "parameter",
+        "box_low",
+        "box_high",
+        "S1",
+        "S1_conf",
+        "ST",
+        "ST_conf",
+        "interaction_share",
+        "box",
+        "kind"
+      ]
+    },
+    "sobol_wide": {
+      "rows": 10,
+      "cols": [
+        "parameter",
+        "box_low",
+        "box_high",
+        "S1",
+        "S1_conf",
+        "ST",
+        "ST_conf",
+        "interaction_share",
+        "box",
+        "kind"
+      ]
+    },
+    "local_elasticity": {
+      "rows": 10,
+      "cols": [
+        "parameter",
+        "baseline_value",
+        "elasticity"
+      ]
+    },
+    "term_ablation": {
+      "rows": 6,
+      "cols": [
+        "term",
+        "latex",
+        "formula_charge_mean",
+        "n_points",
+        "simcost_expected",
+        "ratio_expected",
+        "corr_expected",
+        "simcost_risk_adj",
+        "ratio_risk_adj",
+        "corr_risk_adj",
+        "simcost_cvar",
+        "ratio_cvar",
+        "corr_cvar",
+        "simcost_exec_adj",
+        "ratio_exec_adj",
+        "corr_exec_adj",
+        "blind_bridges",
+        "informative_bridge",
+        "ratio_informative"
+      ]
+    },
+    "refinement_payoff": {
+      "rows": 16,
+      "cols": [
+        "bridge",
+        "variant",
+        "term_refined",
+        "rationale",
+        "R2_vs_simulation",
+        "slope",
+        "intercept",
+        "MAE",
+        "mean_bias",
+        "delta_R2",
+        "MAE_reduction",
+        "payoff_rank"
+      ]
+    },
+    "lambda_sensitivity": {
+      "rows": 21,
+      "cols": [
+        "weight",
+        "symbol",
+        "value",
+        "terms_weighted",
+        "R",
+        "group_value",
+        "group_share_of_R",
+        "elasticity",
+        "dR_dlambda",
+        "R_change_vs_paper",
+        "is_paper_value"
+      ]
+    },
+    "lambda_elasticity": {
+      "rows": 4,
+      "cols": [
+        "weight",
+        "symbol",
+        "terms_weighted",
+        "group_value",
+        "elasticity_of_R",
+        "numeric_dR_dlambda",
+        "analytic_dR_dlambda",
+        "identity_holds"
+      ]
+    },
+    "lambda_group_scenarios": {
+      "rows": 9,
+      "cols": [
+        "scenario",
+        "R",
+        "lambda_1 (price drift)",
+        "lambda_2 (slippage)",
+        "lambda_3 (competition)",
+        "(unweighted) 2 p_e",
+        "dominant_family"
+      ]
+    },
+    "convergence": {
+      "rows": 6,
+      "cols": [
+        "n_trials",
+        "mean_decay",
+        "sd_across_seeds",
+        "half_width_95"
+      ]
+    },
+    "scenarios": {
+      "rows": 9,
+      "cols": [
+        "scenario",
+        "price_C",
+        "slippage_C",
+        "competition_C",
+        "price_CC",
+        "competition_CC",
+        "atomicity_CC",
+        "R",
+        "sim_expected",
+        "sim_risk_adj",
+        "sim_cvar",
+        "sim_exec_adj",
+        "p_loss",
+        "gap_expected",
+        "gap_risk_adj"
+      ]
+    }
+  },
+  "versions": {
+    "python": "3.11.15",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "scipy": "1.17.1",
+    "SALib": "1.5.2"
+  }
+}
