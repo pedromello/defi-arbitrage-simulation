@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from harness import (BOX_KEYS, BRIDGES, TERMS, baseline_params, decay_from_pnl,
                      decay_metrics, load_config, main_branch_rcc,
-                     main_equivalence_table, params_from_box, simulate_metrics,
-                     simulate_pnl, term_values)
+                     main_equivalence_table, manifest, params_from_box,
+                     simulate_metrics, simulate_pnl, term_values)
 from xchain_risk.model import risk
 
 CFG = load_config(Path(__file__).parent / "sensitivity.yaml")
@@ -190,3 +190,23 @@ def test_R_linear_in_each_lambda():
         grp = sum(getattr(r0, t) for t in terms)
         r2 = _risk(replace(p, **{lam: getattr(p, lam) + 1.0}))
         assert r2.R == pytest.approx(r0.R + grp, rel=1e-12)
+
+
+def test_pin_tracks_model_code_not_head_sha():
+    """The pin must survive commits that touch only analysis/.
+
+    Regression: the manifest originally compared HEAD's SHA to the pinned
+    commit, so ``commit_matches_pin`` flipped to False the moment the analysis
+    tree itself was committed -- reporting drift where none existed.  What the
+    study actually needs is that the *model* code is unchanged, so the manifest
+    compares the git tree hash of the model package.
+    """
+    man = manifest(CFG, {}, Path("."))
+    assert "commit_matches_pin" not in man, "stale HEAD-SHA comparison is back"
+    assert man["model_dir"] == "xchain_risk"
+    # In a git checkout the tree hash resolves; outside one it degrades to "".
+    if man["model_tree_sha"]:
+        assert len(man["model_tree_sha"]) == 40
+        assert man["model_unchanged_since_pin"] is True, (
+            "model code has drifted from the pinned commit; results may not "
+            "correspond to the validated model")

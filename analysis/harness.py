@@ -249,12 +249,26 @@ def main_equivalence_table(cfg: dict) -> pd.DataFrame:
 
 # --- provenance -------------------------------------------------------------
 
-def manifest(cfg: dict, tables: dict, out_dir: Path) -> dict:
+def _git(*args) -> str:
     try:
-        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent.parent,
-                             capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=Path(__file__).parent.parent,
+                              capture_output=True, text=True).stdout.strip()
     except Exception:
-        sha = "unknown"
+        return "unknown"
+
+
+def manifest(cfg: dict, tables: dict, out_dir: Path) -> dict:
+    sha = _git("rev-parse", "HEAD") or "unknown"
+    # The pin exists to guarantee the *model* code has not drifted since the
+    # commit the study was validated against.  Comparing HEAD's SHA would flip
+    # to False on every later commit -- including ones that touch only
+    # analysis/ -- so compare the tree hash of the model package instead.  This
+    # is the claim we actually need: same model code, therefore same results.
+    pin = cfg["study"]["pinned_commit"]
+    model_dir = cfg["study"].get("model_dir", "xchain_risk")
+    tree_now = _git("rev-parse", f"HEAD:{model_dir}")
+    tree_pin = _git("rev-parse", f"{pin}:{model_dir}")
+    model_unchanged = bool(tree_now) and tree_now == tree_pin
     cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:16]
     import scipy
     from importlib.metadata import PackageNotFoundError, version as _pkgver
@@ -265,8 +279,10 @@ def manifest(cfg: dict, tables: dict, out_dir: Path) -> dict:
     return {
         "study": cfg["study"]["name"],
         "git_commit": sha,
-        "pinned_commit": cfg["study"]["pinned_commit"],
-        "commit_matches_pin": sha == cfg["study"]["pinned_commit"],
+        "pinned_commit": pin,
+        "model_dir": model_dir,
+        "model_tree_sha": tree_now,
+        "model_unchanged_since_pin": model_unchanged,
         "config_sha256_16": cfg_hash,
         "master_seed": cfg["study"]["seed"],
         "n_trials": cfg["study"]["n_trials"],

@@ -72,7 +72,7 @@ is the highest-value follow-up.
 | `studies.py` | the fourteen studies (decomposition, Sobol × 3 boxes, elasticity, ablation, λ × 3, convergence, scenarios, equivalence) |
 | `run_study.py` | driver; writes `results/*.csv` + `manifest.json` |
 | `sensitivity.yaml` | every constant, each with a provenance tag |
-| `test_harness.py` | 19 tests, including regressions pinning the bridge blind spots |
+| `test_harness.py` | 20 tests, including regressions pinning the bridge blind spots |
 | `make_fig12/13.py` | Fig. 12 (risk families) and Fig. 13 (parameter sensitivity) |
 | `make_tables.py` | Tables IV–VI plus config and scenario tables |
 | `make_subsection.py` | Section VI-D in LaTeX and Markdown, numbers interpolated from `results/` |
