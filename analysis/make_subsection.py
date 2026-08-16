@@ -9,6 +9,7 @@ Run:  python analysis/make_subsection.py [outdir]
 """
 from pathlib import Path
 import json
+import re
 import sys
 
 import pandas as pd
@@ -124,7 +125,7 @@ accounts for {drift_base}\% of {Rm}, non-atomicity {atom_base}\%, competition
 drift rises to {drift_vol}\%; to a contested pool and competition reaches
 {comp_cont}\%; to thin liquidity and slippage, {slip_base}\% at baseline, becomes
 the largest single family at {slip_thin}\%; to a congested chain and
-non-atomicity dominates at {atom_cong}\%. The regime-dependence figure and {tab_comp}
+non-atomicity dominates at {atom_cong}\%. {fig_comp} and {tab_comp}
 report the full decomposition. The practical consequence is that a
 risk statement about cross-chain arbitrage is only meaningful together with the
 regime it refers to: an operator optimising against the baseline ranking would
@@ -154,7 +155,7 @@ over this box and the term decomposition above is a faithful summary of it rathe
 than an artefact of a particular operating point. Repeating the analysis over a
 box narrowed to {pm}25\% and one widened to {pm}100\% leaves the identity of the
 leading four unchanged, though {lam_1} and {sig2} exchange second and third place
-in the wide box. The parameter-sensitivity figure and {tab_sens} report indices
+in the wide box. {fig_sens} and {tab_sens} report indices
 and ranks for all ten inputs.{PE}
 
 {P}Two features of that ranking deserve comment. First, {lam_1} ranks third among
@@ -230,6 +231,8 @@ TEX = dict(
     tab_sens=r"Table~\ref{tab:parameter_sensitivity}",
     tab_term=r"Table~\ref{tab:term_agreement}",
     tab_cfg=r"Table~\ref{tab:study_config}",
+    fig_comp=r"Fig.~\ref{fig:risk_families}",
+    fig_sens=r"Fig.~\ref{fig:parameter_sensitivity}",
 )
 MD = dict(
     H3="### ", H3E="", P="", PE="", B="**", BE="**", it="*", ITE="*",
@@ -240,13 +243,30 @@ MD = dict(
     tab_sens="the parameter-sensitivity table",
     tab_term="the term-agreement table",
     tab_cfg="the study-configuration table",
+    fig_comp="the regime-dependence figure",
+    fig_sens="the parameter-sensitivity figure",
 )
+
+
+def _fix_sentence_case(text: str) -> str:
+    """Capitalise descriptive markup that lands at the start of a sentence.
+
+    The MD markup values are lowercase ("the regime-dependence figure") so they
+    read correctly mid-sentence, but two of them follow a full stop.  Rather
+    than maintain a second capitalised key per reference, fix it positionally
+    after substitution.  LaTeX is unaffected: its values start with "Fig." or
+    "Table" and are already capitalised.
+    """
+    return re.sub(r"([.!?])(\s+)(the\s)",
+                  lambda m: m.group(1) + m.group(2) + "The" + m.group(3)[3:],
+                  text)
 
 
 def render(markup: dict, f: dict) -> str:
     txt = BODY.format(**{**markup, **f})
     if markup is MD:
         txt = txt.replace("\\%", "%").replace("~", " ").replace(r"\,", ",")
+        txt = _fix_sentence_case(txt)
     else:
         txt = txt.replace("\n\n", "\n\n")
     return txt.strip() + "\n"

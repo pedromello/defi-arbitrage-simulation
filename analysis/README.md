@@ -8,12 +8,26 @@ hand. Regenerate the whole set with:
 python analysis/run_study.py --out analysis/results   # ~6 min, 200k trials/point
 python analysis/make_fig12.py analysis/figures
 python analysis/make_fig13.py analysis/figures
-python analysis/make_tables.py analysis/tables
-python analysis/make_subsection.py analysis/tables
+bash   analysis/build_pdf.sh                          # tables + prose + floats, then compile
+```
+
+`build_pdf.sh` runs the four `.tex` generators and compiles
+`tables/standalone.pdf`, failing on any overfull box or undefined reference. It
+needs a LaTeX engine with `IEEEtran` (verified with `tectonic`, which fetches
+packages on first run). To skip compilation, run the generators directly:
+
+```bash
+python analysis/make_tables.py      analysis/tables
+python analysis/make_subsection.py  analysis/tables
+python analysis/make_figures_tex.py analysis/tables
+python analysis/make_standalone.py  analysis/tables
 ```
 
 `--quick` reduces trial counts for a smoke test. Two runs at the same seed
 produce byte-identical CSVs.
+
+**Integrating into the manuscript: see `INTEGRATION.md`** — which files to paste,
+the three required preamble packages, and the float-numbering assumptions.
 
 ## What the study answers
 
@@ -72,11 +86,16 @@ is the highest-value follow-up.
 | `studies.py` | the fourteen studies (decomposition, Sobol × 3 boxes, elasticity, ablation, λ × 3, convergence, scenarios, equivalence) |
 | `run_study.py` | driver; writes `results/*.csv` + `manifest.json` |
 | `sensitivity.yaml` | every constant, each with a provenance tag |
-| `test_harness.py` | 20 tests, including regressions pinning the bridge blind spots |
+| `test_harness.py` | 22 tests, including regressions pinning the bridge blind spots, the model-code pin, and cross-reference integrity |
 | `make_fig12/13.py` | Fig. 12 (risk families) and Fig. 13 (parameter sensitivity) |
-| `make_tables.py` | Tables IV–VI plus config and scenario tables |
+| `make_tables.py` | the five `table*` floats (Tables IV–VIII) |
+| `make_figures_tex.py` | the two `figure*` floats, captions and labels |
 | `make_subsection.py` | Section VI-D in LaTeX and Markdown, numbers interpolated from `results/` |
+| `make_standalone.py` | minimal IEEEtran wrapper — compile harness, not a deliverable |
+| `build_pdf.sh` | regenerate everything and compile; fails on overfull boxes or dangling refs |
 | `figure_style_local.py` | self-contained plot style, so figures build from a clean checkout |
+| `INTEGRATION.md` | how to paste the generated `.tex` into the manuscript |
+| `AUDIT.md` | independent re-derivation of every number, and what compiling surfaced |
 
 `manifest.json` records the commit, seed, trial count and library versions of
 the run that produced the CSVs.

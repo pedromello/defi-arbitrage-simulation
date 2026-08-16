@@ -51,10 +51,36 @@ provenance metadata only and no reported result.
 - Volatility and hazard ranges in `sensitivity.yaml` are **assumed, not
   measured**. Ordering of terms and regimes is robust; absolute magnitudes are
   not.
-- No LaTeX toolchain was available, so `tables_iv_vi.tex` and
-  `section_vi_d.tex` are validated structurally (column counts against each
-  `tabular` spec, brace and math balance, reference integrity, footnote markers)
-  but **have not been compiled**. One `pdflatex` pass is still required;
-  `booktabs` and `threeparttable` are needed in the preamble.
 - Comparison against simulation is a comparison against one model of execution,
   not against realised arbitrage outcomes.
+
+## Resolved after the audit: the LaTeX now compiles
+
+The caveat that no LaTeX toolchain was available — so the generated `.tex` was
+validated structurally but never compiled — no longer holds. `analysis/build_pdf.sh`
+regenerates the prose, figure floats and tables and compiles them inside a
+minimal IEEEtran wrapper (`make_standalone.py`), failing on any overfull box or
+undefined reference. Current state: **0 errors, 0 overfull boxes, 0 undefined
+references**, 5 pages.
+
+Compiling surfaced three layout defects that structural validation could not
+see, all now fixed:
+
+1. **Both figures were orphaned.** The subsection referred to them in prose only
+   ("the regime-dependence figure"); no float carried a label and no
+   `\includegraphics` existed anywhere. `make_figures_tex.py` now emits the two
+   `figure*` floats and the prose routes through `Fig.~\ref` hooks.
+   Pinned by `test_figure_labels_resolve`.
+2. **Every table overflowed the IEEE column**, the widest by 190 pt, clipping
+   the provenance table's Note column mid-word. All five are now `table*`
+   (double-column) and the prose columns carry `p{}` wrap specs.
+3. **Both figures were rendered at half their design width.** They are built at
+   7.16 in — IEEE *double*-column — but were emitted at `\columnwidth`, which
+   made axis labels unreadable. Now `figure*` at `\textwidth`.
+
+The required preamble is exactly `booktabs`, `threeparttable` and `graphicx`,
+verified by compiling with nothing else loaded beyond `IEEEtran`; `amsmath` is
+not needed. See `INTEGRATION.md`.
+
+What the compile does **not** establish: that floats land in good positions in
+the actual manuscript, since placement depends on surrounding text.

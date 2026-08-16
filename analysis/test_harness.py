@@ -210,3 +210,58 @@ def test_pin_tracks_model_code_not_head_sha():
         assert man["model_unchanged_since_pin"] is True, (
             "model code has drifted from the pinned commit; results may not "
             "correspond to the validated model")
+
+
+def test_figure_labels_resolve():
+    """Every \\ref in the generated LaTeX must have a matching \\label.
+
+    Regression: the subsection referred to both figures in prose only ("the
+    regime-dependence figure"), so the two figures were never cross-referenced
+    and no float carried a label -- they would have been orphaned in the
+    manuscript.  make_figures_tex.py now emits the floats and the TEX markup
+    layer emits Fig.~\\ref hooks; this test pins the two sides together.
+    """
+    import re, tempfile
+    import make_subsection, make_figures_tex, make_tables
+
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d)
+        make_subsection.build(out)
+        make_figures_tex.build(out)
+        make_tables.build(out)
+        body = "".join((out / f).read_text()
+                       for f in ("section_vi_d.tex", "figures_xii_xiii.tex",
+                                 "tables_iv_vi.tex"))
+        md = (out / "section_vi_d.md").read_text()
+
+    refs = set(re.findall(r"\\ref\{(.*?)\}", body))
+    labels = set(re.findall(r"\\label\{(.*?)\}", body))
+    assert refs, "no cross-references at all -- markup layer regressed"
+    assert not (refs - labels), f"dangling refs: {sorted(refs - labels)}"
+    # Both figures must actually be referenced, not merely labelled.
+    assert {"fig:risk_families", "fig:parameter_sensitivity"} <= refs, (
+        "a figure is present but never cross-referenced (orphaned float)")
+    # The markdown mirror stays free of LaTeX plumbing.
+    assert "\\ref{" not in md and "includegraphics" not in md
+
+
+def test_markdown_sentence_case():
+    """No sentence in the Markdown mirror may start lowercase.
+
+    Regression: the descriptive figure-reference markup is lowercase so it
+    reads correctly mid-sentence, but two references land after a full stop,
+    which produced "... at 56%. the regime-dependence figure ...".
+    """
+    import re, tempfile
+    import make_subsection
+
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d)
+        make_subsection.build(out)
+        md = (out / "section_vi_d.md").read_text()
+
+    body = "\n".join(l for l in md.splitlines() if not l.startswith(("#", "<!--")))
+    bad = re.findall(r"[.!?] +([a-z][a-z-]{2,})", body)
+    # Abbreviations that legitimately continue a sentence would appear here;
+    # there are none in this text, so any hit is a capitalisation defect.
+    assert not bad, f"sentences starting lowercase: {bad}"

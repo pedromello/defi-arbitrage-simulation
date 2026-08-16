@@ -43,13 +43,23 @@ BRIDGE_TEX = {"expected": r"$1-\mathbb{E}[\Pi]/G$ (as defined)",
               "exec_adj": r"risk-adjusted, successful executions"}
 
 
-def _wrap(body: str, caption: str, label: str, cols: str, note: str = "") -> str:
+def _wrap(body: str, caption: str, label: str, cols: str, note: str = "",
+          wide: bool = False) -> str:
+    """Wrap a tabular body in an IEEE float.
+
+    ``wide`` emits ``table*``, which spans both columns of the two-column
+    IEEE layout.  Tables IV-VI carry five or six numeric columns plus a
+    label column and do not fit in a single 3.5in column -- compiling them
+    as ``table`` produced overfull hboxes up to 190pt and visibly clipped
+    the widest cells.  The narrow scenario table stays single-column.
+    """
+    env = "table*" if wide else "table"
     n = ("\n\\begin{tablenotes}[flushleft]\\footnotesize\n" + note +
          "\n\\end{tablenotes}") if note else ""
-    return (f"\\begin{{table}}[t]\n\\centering\n\\caption{{{caption}}}\n"
+    return (f"\\begin{{{env}}}[t]\n\\centering\n\\caption{{{caption}}}\n"
             f"\\label{{{label}}}\n\\begin{{threeparttable}}\n"
             f"\\begin{{tabular}}{{{cols}}}\n\\toprule\n{body}\n\\bottomrule\n"
-            f"\\end{{tabular}}{n}\n\\end{{threeparttable}}\n\\end{{table}}\n")
+            f"\\end{{tabular}}{n}\n\\end{{threeparttable}}\n\\end{{{env}}}\n")
 
 
 def table_iv() -> str:
@@ -71,7 +81,7 @@ def table_iv() -> str:
                  "Composition of the risk metric $R$ by risk family across operating "
                  "regimes. The dominant family (bold) changes with the regime: no single "
                  "ordering of the terms holds throughout.",
-                 "tab:risk_family_composition", "lrrrrr",
+                 "tab:risk_family_composition", "lrrrrr", wide=True, note=
                  r"\item Shares sum to 100\% by construction: the three weighted term "
                  r"groups and the unweighted non-atomicity term partition $R$. "
                  r"Regime definitions follow Table~\ref{tab:scenarios}.")
@@ -96,7 +106,7 @@ def table_v() -> str:
                  "Global (Sobol) and local sensitivity of $R$. Four parameters account for "
                  "most of the variance, and their identity is unchanged when the sampling "
                  "box is narrowed or widened.",
-                 "tab:parameter_sensitivity", "lrrrc",
+                 "tab:parameter_sensitivity", "lrrrc", wide=True, note=
                  r"\item[a] Rank by $S_T$ in the narrow ($\pm$25\%) / nominal / wide "
                  r"($\pm$100\%) box. The same four parameters lead in all three; "
                  r"$\lambda_1$ and $\sigma_2$ exchange second and third place in the "
@@ -139,7 +149,7 @@ def table_vi() -> str:
                  "Each term of $R$ compared against the cost the simulator attributes to "
                  "the mechanism that term prices, using an outcome metric that responds "
                  "to that mechanism.",
-                 "tab:term_agreement", "lrlrr",
+                 "tab:term_agreement", "lrlrr", wide=True, note=
                  r"\item[a] No single outcome metric resolves every term. The "
                  r"simulator's price innovations are zero-mean, so an expected-value "
                  r"metric is insensitive to the volatility terms by construction; "
@@ -226,7 +236,7 @@ def table_config() -> str:
                  "Constants of the sensitivity study, each tagged by provenance. "
                  "Rankings reported in this subsection are robust to the assumed values; "
                  "absolute magnitudes are not.",
-                 "tab:study_config", "llll",
+                 "tab:study_config", r"lll p{0.44\textwidth}", wide=True, note=
                  r"\item \textsc{measured} constants are traceable to the measurement "
                  r"campaign of Section~V; \textsc{assumed} constants are modelling "
                  r"choices adopted for this study. The weights $\lambda_j$ are set to "
@@ -252,7 +262,7 @@ def table_scenarios() -> str:
     return _wrap("\n".join([r"Operating regime & Definition & $R$ \\", r"\midrule"] + rows),
                  "Operating regimes used throughout this subsection. Each perturbs the "
                  "cross-chain baseline along a single axis.",
-                 "tab:scenarios", "llr",
+                 "tab:scenarios", r"l l r", wide=True, note=
                  r"\item Regimes are deliberately one-dimensional perturbations so that "
                  r"the shift in risk composition can be attributed to a single cause.")
 

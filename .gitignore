@@ -1,2 +1,11 @@
 __pycache__/
 *.pyc
+
+# LaTeX compile byproducts of analysis/build_pdf.sh.  standalone.pdf IS tracked:
+# it is the evidence that the generated .tex compiles.
+analysis/tables/*.aux
+analysis/tables/*.log
+analysis/tables/*.out
+analysis/tables/*.fls
+analysis/tables/min_test.*
+analysis/tables/figures
