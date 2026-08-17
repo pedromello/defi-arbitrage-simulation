@@ -9,3 +9,7 @@ analysis/tables/*.out
 analysis/tables/*.fls
 analysis/tables/min_test.*
 analysis/tables/figures
+
+# manuscript integration build directory (contains the user's main.tex + placeholder data)
+build_ms/
+manuscript/

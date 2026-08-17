@@ -56,7 +56,7 @@ def _wrap(body: str, caption: str, label: str, cols: str, note: str = "",
     env = "table*" if wide else "table"
     n = ("\n\\begin{tablenotes}[flushleft]\\footnotesize\n" + note +
          "\n\\end{tablenotes}") if note else ""
-    return (f"\\begin{{{env}}}[t]\n\\centering\n\\caption{{{caption}}}\n"
+    return (f"\\begin{{{env}}}[!tbp]\n\\centering\n\\caption{{{caption}}}\n"
             f"\\label{{{label}}}\n\\begin{{threeparttable}}\n"
             f"\\begin{{tabular}}{{{cols}}}\n\\toprule\n{body}\n\\bottomrule\n"
             f"\\end{{tabular}}{n}\n\\end{{threeparttable}}\n\\end{{{env}}}\n")

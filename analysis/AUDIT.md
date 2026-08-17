@@ -82,5 +82,54 @@ The required preamble is exactly `booktabs`, `threeparttable` and `graphicx`,
 verified by compiling with nothing else loaded beyond `IEEEtran`; `amsmath` is
 not needed. See `INTEGRATION.md`.
 
-What the compile does **not** establish: that floats land in good positions in
-the actual manuscript, since placement depends on surrounding text.
+## Integration into the real manuscript
+
+The manuscript source arrived after the above, so the placement question the
+previous paragraph left open is now answered by measurement rather than left as
+a caveat. `analysis/integrate.py` splices the generated material into `main.tex`
+and the result compiles: **17 pages, 0 undefined references, 3 overfull boxes —
+byte-for-byte the same 3 the untouched manuscript already produces.** All 71
+subsection numerals and 228 table numerals are identical to the committed
+generated files.
+
+Every assumption the generated files were built on held: 11 existing figures and
+3 existing tables, so the new floats resolve to Figs. 12–13 and Tables IV–VIII;
+no numbered display equations (all four `align` environments carry `\nonumber`
+on every line), so descriptive references were correct; and the notation matches
+the paper's own (`$T$`, `$T_2$`, `$\sigma_k$`, `$\tau$`, `$p_e$`, `$\lambda_j$`,
+`$K_1$`, `$K_2$`).
+
+Integration surfaced four defects. One was mine:
+
+- **Seven double-column floats issued after the prose overflowed LaTeX's float
+  queue** and were deferred past `\section{Conclusions}`, printing among the
+  references with Conclusions stranded on page 13. Fixed by declaring the float
+  files before the prose and widening the placement specifier from `[t]` to
+  `[!tbp]`; floats now land on pages 13–15, ahead of Conclusions on 16.
+
+Three are pre-existing in the author's source, each found by compiling the
+**unmodified** manuscript, and each fatal on its own:
+
+- `\usepackage{pst-plot}` — loaded but never used (no `\ps*` command appears
+  anywhere); absent from modern minimal TeX distributions, so the build dies at
+  the `\usepackage` line.
+- `txfonts` loaded before `amsmath` — both define `\iint`; `amsmath` aborts with
+  "Command `\iint` already defined".
+- A bare `&` in `arbitrage_bib.bib` line 431, which BibTeX copies into the
+  `.bbl` where it is an alignment tab.
+
+`integrate.py --fix-preamble` repairs all three and reports each one; the
+splice itself is verified additive (float counts, all 54 citations and all 30
+original labels compared before and after, and every original line required to
+survive verbatim) and is idempotent. Both properties are pinned by tests.
+
+One symbol was added to the manuscript's notation table: `$V/D$`, trade size as
+a fraction of pool depth. It is the only symbol the new subsection introduces
+that the paper does not already define — the existing model writes slippage as
+`$f_k(V)$` with no explicit depth symbol.
+
+What this still does **not** establish: that placement holds with the real
+figure data. The 28 CSVs under `Main/Graphs_CSV/` were not supplied, so the
+compile used placeholders with correct column names and date-typed x values.
+Figs. 4–8 are therefore trivially short in the proof PDF and the true page
+breaks will differ.

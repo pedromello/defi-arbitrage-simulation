@@ -21,6 +21,7 @@ from harness import (BOX_KEYS, BRIDGES, TERMS, baseline_params, decay_from_pnl,
 from xchain_risk.model import risk
 
 CFG = load_config(Path(__file__).parent / "sensitivity.yaml")
+TABLES = Path(__file__).parent / "tables"
 
 
 def test_baseline_reproduces_published_value():
@@ -265,3 +266,57 @@ def test_markdown_sentence_case():
     # Abbreviations that legitimately continue a sentence would appear here;
     # there are none in this text, so any hit is a capitalisation defect.
     assert not bad, f"sentences starting lowercase: {bad}"
+
+
+def test_integrate_is_additive_to_manuscript(tmp_path):
+    """The splice must not touch one float, citation or label of the author's
+    text.  Guards the whole point of integrate.py: it edits main.tex so nobody
+    hand-edits it, which is only safe if the edit is provably additive."""
+    import integrate
+
+    src = tmp_path / "m.tex"
+    src.write_text(
+        "\\documentclass[journal]{IEEEtran}\n"
+        "\\usepackage{graphicx}\n"
+        "\\begin{document}\n"
+        "\\section{Risk}\\label{section_risk}\n"
+        "Text \\cite{a}.\n"
+        "\\begin{table}[t!]\\begin{tabular}{|cl|}\\hline\n"
+        "$p_e$ & Probability \\\\\n"
+        "\\hline\\end{tabular}\\label{table:notations}\\end{table}\n"
+        "\\section{Conclusions And Further research}\n"
+        "\\end{document}\n", encoding="utf8")
+    dst = tmp_path / "out.tex"
+    stats = integrate.build(src, dst, TABLES)          # asserts internally
+
+    assert stats["notation_row_added"] is True
+    assert set(stats["packages_added"]) == {"booktabs", "threeparttable"}
+    out = dst.read_text(encoding="utf8")
+    assert out.index("figures_xii_xiii") < out.index("section_vi_d"), \
+        "floats must be declared before the prose or they defer past Conclusions"
+    assert "\\section{Conclusions" in out
+    assert out.index("section_vi_d") < out.index("\\section{Conclusions")
+
+
+def test_integrate_is_idempotent(tmp_path):
+    """Re-running must not double-insert the notation row or the packages."""
+    import integrate
+
+    src = tmp_path / "m.tex"
+    src.write_text(
+        "\\documentclass[journal]{IEEEtran}\n"
+        "\\usepackage{graphicx}\n"
+        "\\begin{document}\n"
+        "\\section{Risk}\\label{section_risk}\n"
+        "\\begin{table}[t!]\\begin{tabular}{|cl|}\\hline\n"
+        "$p_e$ & Probability \\\\\n"
+        "\\hline\\end{tabular}\\label{table:notations}\\end{table}\n"
+        "\\section{Conclusions And Further research}\n"
+        "\\end{document}\n", encoding="utf8")
+    once = tmp_path / "a.tex"
+    integrate.build(src, once, TABLES)
+    twice = tmp_path / "b.tex"
+    stats = integrate.build(once, twice, TABLES)
+    assert stats["packages_added"] == []
+    assert stats["notation_row_added"] is False
+    assert twice.read_text(encoding="utf8").count("$V/D$") == 1

@@ -86,13 +86,14 @@ is the highest-value follow-up.
 | `studies.py` | the fourteen studies (decomposition, Sobol × 3 boxes, elasticity, ablation, λ × 3, convergence, scenarios, equivalence) |
 | `run_study.py` | driver; writes `results/*.csv` + `manifest.json` |
 | `sensitivity.yaml` | every constant, each with a provenance tag |
-| `test_harness.py` | 22 tests, including regressions pinning the bridge blind spots, the model-code pin, and cross-reference integrity |
+| `test_harness.py` | 24 tests, including regressions pinning the bridge blind spots, the model-code pin, cross-reference integrity, and that the manuscript splice is additive and idempotent |
 | `make_fig12/13.py` | Fig. 12 (risk families) and Fig. 13 (parameter sensitivity) |
 | `make_tables.py` | the five `table*` floats (Tables IV–VIII) |
 | `make_figures_tex.py` | the two `figure*` floats, captions and labels |
 | `make_subsection.py` | Section VI-D in LaTeX and Markdown, numbers interpolated from `results/` |
 | `make_standalone.py` | minimal IEEEtran wrapper — compile harness, not a deliverable |
 | `build_pdf.sh` | regenerate everything and compile; fails on overfull boxes or dangling refs |
+| `integrate.py` | splice the generated material into the TNSM `main.tex`; asserts the edit is additive |
 | `figure_style_local.py` | self-contained plot style, so figures build from a clean checkout |
 | `INTEGRATION.md` | how to paste the generated `.tex` into the manuscript |
 | `AUDIT.md` | independent re-derivation of every number, and what compiling surfaced |
