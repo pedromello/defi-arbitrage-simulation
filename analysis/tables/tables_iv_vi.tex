@@ -3,32 +3,28 @@
 
 \begin{table*}[!tbp]
 \centering
-\caption{Constants of the sensitivity study, each tagged by provenance. Rankings reported in this subsection are robust to the assumed values; absolute magnitudes are not.}
-\label{tab:study_config}
+\caption{Composition of the risk metric $R$ by risk family across operating regimes. The dominant family (bold) changes with the regime: no single ordering of the terms holds throughout.}
+\label{tab:risk_family_composition}
 \begin{threeparttable}
-\begin{tabular}{lll p{0.44\textwidth}}
+\begin{tabular}{lrrrrr}
 \toprule
-Constant & Value & Provenance & Note \\
+Operating regime & $R$ & Price drift & Slippage & Competition & Non-atomicity \\
+\cmidrule(lr){3-6}
+ & & \multicolumn{4}{c}{share of $R$ (\%)} \\
 \midrule
-$T$, mean arbitrage duration (blocks) & 11.34 & \textsc{measured} &  \\
-$T_2$, leg-2 duration (blocks) & 22.68 & \textsc{assumed} & $T_2=2T$; the paper only requires $T_2 \geq T$ \\
-$K_1$, swaps on chain 1 & 2 & \textsc{measured} & paper's cross-chain baseline: 2 swaps per chain \\
-$K_2$, swaps on chain 2 & 2 & \textsc{measured} &  \\
-$\sigma_k$, per-pool volatility per block & 0.003 & \textsc{assumed} &  \\
-$V/D$, trade size as fraction of depth & 0.01 & \textsc{assumed} &  \\
-$\tau$, competition hazard per block & 0.002 & \textsc{assumed} &  \\
-$p_e$, per-transaction failure probability & 0.05 & \textsc{assumed} &  \\
-$\lambda_1$, drift weight & 1.0 & \textsc{assumed} & unfitted, = 1 in the paper \\
-$\lambda_2$, slippage weight & 1.0 & \textsc{assumed} & unfitted \\
-$\lambda_3$, competition weight & 1.0 & \textsc{assumed} & unfitted \\
-$G$, gross revenue (USD) & 100.0 & \textsc{assumed} & USD gross revenue; a scale, not a measurement \\
-gas cost per transaction (USD) & 0.36 & \textsc{measured} & paper's average PancakeSwap transaction fee \\
-Monte Carlo trials per point & 200000 & \textemdash &  \\
-master seed & 20260815 & \textemdash & master seed; every sub-analysis derives from it \\
+Single-chain (3 swaps) & 0.15 & \textbf{66} & 19 & 15 & 0 \\
+\textbf{Cross-chain baseline} & 0.41 & \textbf{50} & 10 & 17 & 24 \\
+Stable pools & 0.23 & 24 & 2 & 30 & \textbf{44} \\
+Thin liquidity & 0.67 & 31 & \textbf{44} & 10 & 15 \\
+Contested & 1.36 & 15 & 3 & \textbf{75} & 7 \\
+Congested (high $p_e$) & 0.71 & 29 & 6 & 10 & \textbf{56} \\
+Volatile alternate leg & 0.82 & \textbf{75} & 5 & 8 & 12 \\
+Slow leg 2 (60 blocks) & 0.71 & \textbf{60} & 6 & 20 & 14 \\
+Simultaneous & 0.62 & 22 & 6 & 7 & \textbf{64} \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}[flushleft]\footnotesize
-\item \textsc{measured} constants are traceable to the measurement campaign of Section~V; \textsc{assumed} constants are modelling choices adopted for this study. The weights $\lambda_j$ are set to unity throughout, as in the published metric, and are varied only as sensitivity inputs.
+\item Shares sum to 100\% by construction: the three weighted term groups and the unweighted non-atomicity term partition $R$. Regime definitions follow Table~\ref{tab:scenarios}.
 \end{tablenotes}
 \end{threeparttable}
 \end{table*}
@@ -61,28 +57,32 @@ Simultaneous & baseline with $T_2{=}T$, $p_e{=}0.20$ & 0.62 \\
 
 \begin{table*}[!tbp]
 \centering
-\caption{Composition of the risk metric $R$ by risk family across operating regimes. The dominant family (bold) changes with the regime: no single ordering of the terms holds throughout.}
-\label{tab:risk_family_composition}
+\caption{Constants of the sensitivity study, each tagged by provenance. Rankings reported in this subsection are robust to the assumed values; absolute magnitudes are not.}
+\label{tab:study_config}
 \begin{threeparttable}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lll p{0.44\textwidth}}
 \toprule
-Operating regime & $R$ & Price drift & Slippage & Competition & Non-atomicity \\
-\cmidrule(lr){3-6}
- & & \multicolumn{4}{c}{share of $R$ (\%)} \\
+Constant & Value & Provenance & Note \\
 \midrule
-Single-chain (3 swaps) & 0.15 & \textbf{66} & 19 & 15 & 0 \\
-\textbf{Cross-chain baseline} & 0.41 & \textbf{50} & 10 & 17 & 24 \\
-Stable pools & 0.23 & 24 & 2 & 30 & \textbf{44} \\
-Thin liquidity & 0.67 & 31 & \textbf{44} & 10 & 15 \\
-Contested & 1.36 & 15 & 3 & \textbf{75} & 7 \\
-Congested (high $p_e$) & 0.71 & 29 & 6 & 10 & \textbf{56} \\
-Volatile alternate leg & 0.82 & \textbf{75} & 5 & 8 & 12 \\
-Slow leg 2 (60 blocks) & 0.71 & \textbf{60} & 6 & 20 & 14 \\
-Simultaneous & 0.62 & 22 & 6 & 7 & \textbf{64} \\
+$T$, mean arbitrage duration (blocks) & 11.34 & \textsc{measured} &  \\
+$T_2$, leg-2 duration (blocks) & 22.68 & \textsc{assumed} & $T_2=2T$; the paper only requires $T_2 \geq T$ \\
+$K_1$, swaps on chain 1 & 2 & \textsc{measured} & paper's cross-chain baseline: 2 swaps per chain \\
+$K_2$, swaps on chain 2 & 2 & \textsc{measured} &  \\
+$\sigma_k$, per-pool volatility per block & 0.003 & \textsc{assumed} &  \\
+$V/D$, trade size as fraction of depth & 0.01 & \textsc{assumed} &  \\
+$\tau$, competition hazard per block & 0.002 & \textsc{assumed} &  \\
+$p_e$, per-transaction failure probability & 0.05 & \textsc{assumed} &  \\
+$\lambda_1$, drift weight & 1.0 & \textsc{assumed} & unfitted, = 1 in the paper \\
+$\lambda_2$, slippage weight & 1.0 & \textsc{assumed} & unfitted \\
+$\lambda_3$, competition weight & 1.0 & \textsc{assumed} & unfitted \\
+$G$, gross revenue (USD) & 100.0 & \textsc{assumed} & USD gross revenue; a scale, not a measurement \\
+gas cost per transaction (USD) & 0.36 & \textsc{measured} & paper's average PancakeSwap transaction fee \\
+Monte Carlo trials per point & 200000 & \textemdash &  \\
+master seed & 20260815 & \textemdash & master seed; every sub-analysis derives from it \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}[flushleft]\footnotesize
-\item Shares sum to 100\% by construction: the three weighted term groups and the unweighted non-atomicity term partition $R$. Regime definitions follow Table~\ref{tab:scenarios}.
+\item \textsc{measured} constants are traceable to the measurement campaign of Section~V; \textsc{assumed} constants are modelling choices adopted for this study. The weights $\lambda_j$ are set to unity throughout, as in the published metric, and are varied only as sensitivity inputs.
 \end{tablenotes}
 \end{threeparttable}
 \end{table*}

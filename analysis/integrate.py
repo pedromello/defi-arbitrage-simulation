@@ -129,8 +129,54 @@ def add_notation_row(doc: str) -> tuple[str, bool]:
     return doc[:eol + 1] + VD_ROW + "\n" + doc[eol + 1:], True
 
 
+def float_order(subsection: str, tables: Path) -> list[list[str]]:
+    """Return, per subsection paragraph, the float labels to declare before it.
+
+    A float is placed immediately before the FIRST paragraph that refers to it,
+    which is both what a reader wants (the float lands on the page where it is
+    discussed, or the one after) and what IEEE numbering requires (floats are
+    numbered in order of first citation).  Figures and tables are numbered from
+    independent counters, so interleaving them is safe.
+
+    One float, tab:scenarios, is never cited by the prose -- it is cited from a
+    note inside the risk-family composition table.  It is attached to whichever
+    paragraph first cites the float that cites IT, so it still lands near its
+    only mention rather than being orphaned at the end.
+    """
+    paras = subsection.split("\n\n")
+    available = {}
+    for p in sorted(tables.glob("float_*.tex")):
+        label = re.search(r"\\label\{([^}]*)\}", p.read_text()).group(1)
+        available[label] = p.name
+
+    # Which floats does each float's own body cite?  (Notes cross-reference.)
+    cited_by_float = {}
+    for label, fname in available.items():
+        body = (tables / fname).read_text()
+        cited_by_float[label] = [r for r in re.findall(r"\\ref\{([^}]*)\}", body)
+                                 if r in available and r != label]
+
+    placement, placed = [], set()
+    for p in paras:
+        here = []
+        for label in re.findall(r"\\ref\{([^}]*)\}", p):
+            if label in available and label not in placed:
+                here.append(label)
+                placed.add(label)
+                # Pull in floats referenced only from this float's own notes.
+                for dep in cited_by_float[label]:
+                    if dep not in placed:
+                        here.append(dep)
+                        placed.add(dep)
+        placement.append(here)
+
+    orphans = [l for l in available if l not in placed]
+    assert not orphans, f"floats never referenced, would be orphaned: {orphans}"
+    return placement
+
+
 def insert_material(doc: str, tables: Path) -> str:
-    """Insert the generated files at the end of the risk section."""
+    """Insert the subsection, with each float declared next to its discussion."""
     marker = r"\section{Conclusions"
     assert marker in doc, "could not find the Conclusions section to insert before"
     at = doc.index(marker)
@@ -138,32 +184,42 @@ def insert_material(doc: str, tables: Path) -> str:
     for f in GENERATED:
         assert (tables / f).exists(), f"missing generated file: {tables / f}"
 
-    block = [
+    subsection = (tables / "section_vi_d.tex").read_text(encoding="utf8")
+    paras = subsection.split("\n\n")
+    placement = float_order(subsection, tables)
+
+    header = [
         "",
         "% ---------------------------------------------------------------",
         "% Section VI-D: sensitivity study of the risk metric.",
         "% GENERATED -- do not edit here.  Rebuild with:",
         "%     python analysis/run_study.py --out analysis/results",
         "%     bash   analysis/build_pdf.sh",
-        "%     python analysis/integrate.py main.tex main_new.tex",
+        "%     python analysis/integrate.py main.tex main_new.tex --fix-preamble",
         "% Every numeral is interpolated from analysis/results/*.csv, so editing",
         "% this text by hand would break the guarantee that prose and tables",
         "% cannot disagree with the data.",
         "%",
-        "% The floats are declared BEFORE the prose, not after it.  Seven",
-        "% double-column floats issued from a single point after the text",
-        "% overflow LaTeX's float queue and are deferred past \\section",
-        "% {Conclusions}, landing among the references -- verified, not",
-        "% hypothetical.  Declaring them first lets the [!tbp] placement use",
-        "% the tops and bottoms of the subsection's own pages.",
+        "% Each float is declared immediately BEFORE the paragraph that first",
+        "% discusses it.  Two reasons, both measured rather than assumed:",
+        "%   - Reader: the float lands on the page of its discussion or the",
+        "%     next, instead of pages away.",
+        "%   - Mechanical: seven double-column floats issued from a single",
+        "%     point overflow LaTeX's float queue and are deferred past",
+        "%     \\section{Conclusions}, printing among the references.",
+        "% Declaring a float before its paragraph (not after) matters: [!tbp]",
+        "% can then use the top of the current page, so the float cannot",
+        "% precede its own first mention in the printed output.",
         "% ---------------------------------------------------------------",
-        r"\input{figures_xii_xiii}",
-        r"\input{tables_iv_vi}",
-        r"\input{section_vi_d}",
-        "",
-        "",
     ]
-    return doc[:at] + "\n".join(block) + doc[at:]
+
+    out = ["\n".join(header)]
+    for para, floats_here in zip(paras, placement):
+        for label in floats_here:
+            out.append("\\input{float_%s}" % label.replace(":", "_"))
+        out.append(para)
+    out += ["", ""]
+    return doc[:at] + "\n\n".join(out) + doc[at:]
 
 
 def verify(orig: str, new: str) -> dict:
