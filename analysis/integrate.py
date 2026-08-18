@@ -33,7 +33,7 @@ from pathlib import Path
 # standalone wrapper with nothing else beyond IEEEtran (see INTEGRATION.md).
 REQUIRED_PKGS = [
     ("booktabs", r"\usepackage{booktabs}"),
-    ("threeparttable", r"\usepackage[flushleft]{threeparttable}"),
+    ("threeparttable", r"\usepackage{threeparttable}"),
     ("graphicx", r"\usepackage{graphicx}"),
 ]
 
