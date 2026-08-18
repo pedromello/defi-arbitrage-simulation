@@ -786,7 +786,7 @@ We use public APIs from BscScan and polygonscan to get the addresses of the pool
           %xticklabel={\day.\month},
           %width= 0.48\linewidth, % Scale the plot to \linewidth
           %height=0.76*\axisdefaultheight, % Scale the plot to 
-        height=0.6*\axisdefaultheight, % Scale the plot to 
+        height=0.5*\axisdefaultheight, % Scale the plot to 
     width= 1\linewidth,
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
@@ -829,7 +829,7 @@ We use public APIs from BscScan and polygonscan to get the addresses of the pool
           %xticklabel={\day.\month},
         %  width= 0.48\linewidth, % Scale the plot to \linewidth
        % height=0.76*\axisdefaultheight,
-            height=0.6*\axisdefaultheight, % Scale the plot to 
+            height=0.5*\axisdefaultheight, % Scale the plot to 
     width= 1\linewidth,
         % Scale the plot to \linewidth
           grid=major, % Display a grid
@@ -877,7 +877,7 @@ We use public APIs from BscScan and polygonscan to get the addresses of the pool
           date coordinates in=x,
           %xticklabel={\day.\month},
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
           xtick={2022-12-12,
@@ -923,7 +923,7 @@ We use public APIs from BscScan and polygonscan to get the addresses of the pool
       \begin{axis}[
           date coordinates in=x,
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           ymode=log,
           %xticklabel={\day.\month},
           xtick={2022-12-12,
@@ -989,7 +989,7 @@ The following figures present the price ratio of tokens implemented on each chai
       \begin{axis}[
           date coordinates in=x,
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
           xtick={2022-12-12,
@@ -1038,7 +1038,7 @@ The following figures present the price ratio of tokens implemented on each chai
           ytick={1,10,100,500,1000,10000},
           yticklabels={1,10,100,500,1000,10000},
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
           xtick={2022-12-12,
@@ -1114,7 +1114,7 @@ In Fig.~\ref{Revenue_AMOUNT_PANCAKE} on December 19, there is a spike in revenue
           date coordinates in=x,
           %xticklabel={\day.\month},
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
           xtick={2022-12-12,
@@ -1160,7 +1160,7 @@ In Fig.~\ref{Revenue_AMOUNT_PANCAKE} on December 19, there is a spike in revenue
           date coordinates in=x,
           %xticklabel={\day.\month},
           width= 1\linewidth, % Scale the plot to \linewidth
-             height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+             height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
           ymode=log,
@@ -1211,7 +1211,7 @@ In Fig.~\ref{Revenue_AMOUNT_PANCAKE} on December 19, there is a spike in revenue
           date coordinates in=x,
           %xticklabel={\day.\month},
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.63*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           grid style={dashed,gray!30}, % Set the style
           xtick={2022-12-12,
@@ -1255,7 +1255,7 @@ In Fig.~\ref{Revenue_AMOUNT_PANCAKE} on December 19, there is a spike in revenue
       \begin{axis}[
           date coordinates in=x,
           width= 1\linewidth, % Scale the plot to \linewidth
-              height=0.63*\axisdefaultheight, % Scale the plot to \linewidth
+              height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
           grid=major, % Display a grid
           ymode=log,
           %xticklabel={\day.\month},
@@ -1432,7 +1432,7 @@ coordinates {
 \centering
 \begin{axis}[
     ybar, %enlargelimits=0.05,
-        height=0.6*\axisdefaultheight, % Scale the plot to \linewidth
+        height=0.5*\axisdefaultheight, % Scale the plot to \linewidth
     width= 1\linewidth,
     %ymin = 0, ymax = 40,
     %xmin=-0.4, xmax=11.4,
@@ -1528,7 +1528,7 @@ We aim to express $R$ as the sum of two components $R = R_{C} + R_{CC}$ where $R
 \begin{table}[t!]
 \centering
 \caption{Summary of main notations for the risk analysis}
-%\resizebox{0.82 \columnwidth}{!}{
+\resizebox{\columnwidth}{!}{
 \begin{tabular}{|cl|}  
 \hline
 Symbol & Meaning \\ 
@@ -1544,7 +1544,7 @@ $p_e$ & Probability for unsuccessful implementation of a transaction \\
 $V/D$ & Trade size as a fraction of pool depth \\
 \hline
 \end{tabular}
-%}
+}
 \label{table:notations}
 \end{table} 
 

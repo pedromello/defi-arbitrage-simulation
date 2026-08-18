@@ -1,0 +1,1868 @@
+
+%\documentclass[conference]{IEEEtran}
+\documentclass[journal]{IEEEtran}
+%\usepackage[top=0.75in, bottom=1.01in, left=0.7in, right=0.7in]{geometry}
+%\setlength{\columnsep}{0.24in}
+%\makeatletter
+%\let\NAT@parse\undefined
+%\let\l@hebrew\l@nohyphenation
+%\usepackage{arabtex}
+%\usepackage[utf8x]{inputenc}
+%\usepackage[hebrew,english]{babel}
+%\usepackage{hyperref}
+%\hypersetup{
+%    colorlinks=true,
+%    linkcolor=blue,
+%    filecolor=magenta,
+%    urlcolor=blue,
+%}
+%\DeclareUnicodeCharacter{"05F3}{'}
+%\urlstyle{same}
+\usepackage{arabtex}
+\usepackage[utf8x]{inputenc}
+\usepackage{subfiles}
+\usepackage{import}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{multirow}
+%%%%%\usepackage{algorithm}
+%%%%%\newcommand{\algorithmautorefname}{Algorithm}
+%%%%%\usepackage{algpseudocode}
+\usepackage[ruled,vlined]{algorithm2e} % for out algorithm-blocks.
+
+\usepackage{pgfplots}
+\usepackage{pgf-pie}
+\usepackage{tikz}
+\usepackage{subfigure}
+%\usepackage{pst-plot}  % COMPAT: loaded but unused; absent from minimal TeX distributions
+\pgfplotsset{compat=newest} % Allows to place the legend below plot
+\usepgfplotslibrary{units} % Allows to enter the units nicely
+\usepackage{siunitx}
+
+\sisetup{
+  round-mode          = places,
+  round-precision     = 2,
+}
+%\usepackage{pgfplots}
+% Set page size and margins
+% Replace `letterpaper' with`a4paper' for UK/EU standard size
+%\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{txfonts}   % COMPAT: must follow amsmath (both define \iint)
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{url}
+\usepgfplotslibrary{dateplot}
+\usetikzlibrary{arrows}
+%\usepackage{algorithm2e}
+
+\newcommand{\orim}[1]{\textcolor{orange}{Mazor: #1}}
+\newcommand{\orir}[1]{\textcolor{blue}{Rottenstreich: #1}}
+\newcommand{\extended}[1]{}
+\newcommand{\notnow}[1]{}
+\newcommand{\doubleblind}[1]{}
+
+\newtheorem{definition}{Definition}%[section]
+
+\usetikzlibrary{positioning}
+\pagestyle{plain}
+%%%%%\algnewcommand\algorithmicforeach{\textbf{for each}}
+%%%%%\algdef{S}[FOR]{ForEach}[1]{\algorithmicforeach\ #1\ \algorithmicdo}
+
+\title{
+%An Empirical Study of Cross-chain Arbitrage in Decentralized Exchanges
+Cross-chain Arbitrage in Decentralized Exchanges: An Empirical Study and Risk Analysis 
+}
+
+
+
+
+
+%\and
+%
+%\IEEEauthorblockN{Ori Rottenstreich}
+%\IEEEauthorblockA{Technion - Israel Institute of Technology
+%\\or@technion.ac.il
+%}
+%}
+
+%\author{anonymous}
+
+%\doubleblind{\author{
+%\IEEEauthorblockN{Ori Mazor and Ori Rottenstreich}
+%\IEEEauthorblockA{Technion}
+%}}
+
+\begin{document}
+\author{Ori Mazor and Ori Rottenstreich}
+
+\maketitle
+
+\begin{abstract}
+Blockchain interoperability refers to the ability of blockchains to share information with each other. Decentralized Exchanges (DEXs) are peer-to-peer marketplaces where traders can exchange cryptocurrencies. Several studies have focused on arbitrage analysis within a single blockchain, typically in Ethereum. Recently, we have seen a growing interest in cross-chain technologies to create a more interconnected blockchain network. We describe a framework for studying cross-chain arbitrage in DEXs. We use this framework to 
+present a detailed empirical study of cross-chain arbitrage
+%analyze cross-chain arbitrages 
+between two popular DEXs,  PancakeSwap and QuickSwap, within a time frame of a month. 
+While PancakeSwap is implemented on the BNB Chain blockchain, QuickSwap is implemented on the Polygon blockchain.  
+ We refer to the number of arbitrages, their revenue, as well as to their duration. We also describe a networking model for the risk associated with implementing cross-chain arbitrage compared to the risk associated with arbitrage over a single chain. The analysis considers the two blockchain networks and the interaction between them. This work lays the basis for understanding cross-chain arbitrage implied jointly by multiple networks and its potential impact on the blockchain technology.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Blockchain networks, Decentralized exchanges, Arbitrage, Cross-chain arbitrage.
+\end{IEEEkeywords}
+
+{\let\thefootnote\relax\footnotetext{   
+Ori Mazor and Ori Rottenstreich are with the Technion, Israel. Emails: orimazor@campus.technion.ac.il, or@technion.ac.il. }
+}
+
+\thispagestyle{empty}
+
+\section{Introduction}
+The emergence of blockchain networks necessitates understanding their network properties to allow for their scalability and wide adoption~\cite{nakamoto2008peer, MatzuttKPDHW21, YeRLZW21, KotzerGR24, KotzerLTR25}. 
+Decentralized Finance (DeFi)~\cite{schar2021decentralized, Defi} is an emerging technology for various financial services that run as smart contracts, often implemented over the Ethereum blockchain network~\cite{Ethereum}. The size of the DeFi market was estimated to be 71.00 billion USD in 2024 with projected values of 86.53 billion USD in 2025 and 457.35 billion USD  in 2032~\cite{fortunedefi}. 
+Two primary blockchain-based DeFi applications are: (i) The ability to lend and borrow cryptocurrencies in exchange for interest; (ii)  The exchange of cryptocurrencies through decentralized exchanges (DEXs) which are non-centralized marketplaces connecting cryptocurrency traders. %DEXs are mostly non-custodial, users remain in control of their assets when transacting on a DEX.
+
+
+
+As the popularity and usage of blockchain increased, so did the challenges and limitations. Some of the most common challenges are scalability, decentralization, and security. The mutual dependency is known as the blockchain trilemma, as often the improvement of one compromises the others~\cite{MontePP20, nakai2023blockchain}. Numerous projects have implemented various solutions to address these issues, forming their own blockchains as indicated in Table~\ref{table_block_chains}. Within this table, many blockchains, including Polygon and BNB Chain, are EVM (Ethereum Virtual Machine) compatible and can run smart contracts. Traditionally, such blockchains are independent without the mutual ability to communicate. 
+
+
+\emph{Arbitrage} refers to the simultaneous purchase and sale of the same asset in different markets in order to profit from differences in the asset price. It exploits variations in the price of identical assets in different markets. DEXs have an inherent potential for arbitrage as several of them refer to a similar set of major cryptocurrencies with dynamic exchange rates influenced by the liquidity of each cryptocurrency.   
+A range of past works studied arbitrages in DEXs implemented over Ethereum as a single blockchain~\cite{Cyclic_arbitrage},\cite{DBLP:journals/corr/abs-2203-07774},\cite{Arbitrage_in_Crypto_Markets}.  
+
+Recently, several methods for facilitating communication between blockchains have been developed and studied, with a focus on addressing the security risks and challenges presented by this technology~\cite{CrossChainTech},\cite{CrossChainTech2},\cite{CrossChainTech3},\cite{Interpo1},\cite{interpo2}. Such interconnectivity paves the way for arbitrage opportunities across DEXs that operate on distinct blockchains, capitalizing on the variations in pricing across these separate networks. Such an arbitrage that spans multiple blockchains is referred to as \emph{cross-chain arbitrage}.
+%(We also refer to the blockchain simply as a chain). 
+Cross-chain arbitrage is more difficult to detect as it spans multiple chains that are not updated simultaneously. It presents a unique risk as
+it cannot be performed atomically within a single block on a single chain~\cite{unity},\cite{DBLP:journals/corr/abs-2308-04159}. 
+The loss of atomicity might results in changes of token exchange rates between transactions, which may cause the arbitrage to fail. Moreover, an arbitrageur (user who exploits an arbitrage) must use assets on different chains, increasing the arbitrage complexity. Cross-chain arbitrage is significant in the blockchain ecosystem as it presents many arbitrage possibilities, exploiting price discrepancies between blockchains. 
+
+Beyond the existing studies on arbitrage within a single blockchain, the literature on cross-chain arbitrage is lacking and primarily concentrates on the formalization of cross-chain arbitrage. 
+Cross-exchange arbitrage between DEXs on different blockchains is important because liquidity fragmentation remains a key challenge in DeFi. Knowledge in this area can help improve capital efficiency, market connectivity, and price alignment across blockchain ecosystems. Our work aims to make an early step towards filling this gap.
+
+%Obadia et al.~\cite{unity} formalize cross-chain arbitrage and discuss its associated strategies and risks. Conor McMenamin~\cite{DBLP:journals/corr/abs-2308-04159} presents a systematic analysis of the current state and challenges of cross-chain maximal extractable value in blockchain protocols.
+
+In this paper, \emph{we provide a framework to study cross-chain arbitrage empirically}. We demonstrate its potential by analyzing in practice cross-chain arbitrage opportunities between two DEXs: PancakeSwap and QuickSwap,  implemented on two major blockchains BNB Chain and Polygon (Polygon is a sidechain to Ethereum).
+We focus on these blockchains for two reasons: (i) Being among the blockchains with the highest total value locked (as of September 2023). This is indicated in Table~\ref{table_block_chains}, which also shows values for August 2025. (ii) Ability to access and analyze their data and exchange values. In these blockchains, the particular DEXs 
+PancakeSwap and QuickSwap were chosen as being dominant DEXs with respect to their value in their respective blockchains. As a major contribution of this work, we also \emph{analyze the risk in implementing cross-chain arbitrage based on the interaction of the two networks} and explain the risk overhead compared to  arbitrage over a single chain. 
+
+%In Section~\ref{ConclusionsAndFurtherResearch1}, we provide a brief overview of the risks and challenges associated with cross-chain arbitrage and reference prior research about it.
+
+%We chose them as they are among the top blockchains, as shown in Table~\ref{table_block_chains}.
+
+
+\section{Background and Related Work}
+In this section, we introduce some basic terms and concepts from DeFi and overview related work.  
+\subsection{Glossary}\label{Glos}
+\textbf {Smart contracts} are programs stored on a blockchain that execute when predefined conditions are met. Smart contracts can be used to create fungible tokens (ERC-20 tokens) beyond the native token Ether. For example, WETH refers to the ERC-20 compatible version of Ether, allowing it to be swapped with other ERC-20 tokens \cite{WETH_def}, or implemented on other blockchains. We refer to ERC-20 tokens as tokens. 
+
+\textbf{Sidechains} (first proposed in~\cite{side_chains}) are separate blockchains that function in parallel to the main blockchain, referred to as the mainnet. The sidechain and the mainnet are connected via a two-way-sided bridge that enables the transfer of assets smoothly and securely between the blockchains. Sidechains can have separate block parameters, design, and consensus protocols aiming to solve scalability issues in the mainnet.
+
+\textbf{BNB Chain} comprises BNB Beacon Chain (BC) and BNB Smart Chain (BSC). The BC is responsible for governance, staking, and voting, vital elements in the blockchain operation. The BSC is responsible for the consensus layers and compatibility with different blockchains~\cite{BNB}.
+
+%\textbf{Avalanche chain} is a layer one blockchain. It uses a family of consensus protocols referred to as Snow \cite{AvalancheIntro}. It is EVM compatible, and several bridges connect it to different blockchains.
+
+
+\textbf{Liquidity pools} are implemented within a DEX to enable users to swap tokens. Each pool allows users to swap between a pair of tokens. To swap between two tokens, A and B, first, a liquidity provider needs to add any amount of token A and a proportional relative amount of token B to a pool so other users can swap between them. 
+In PancakeSwap, the commission fee is 0.25\% of the value of every swap made using a pool~\cite{PancakeSwapFee}, while it is slightly higher with a fee of 
+0.3\% in QuickSwap~\cite{QuickSwap_fee_web}.  
+
+
+%\orim{
+\textbf{Bonding curve} is a concept describing through a formula the inverse relationship between the supply of an asset and its price. This concept underlines that reduced asset quantities lead to price increases \cite{bonding_def}. In this paper, we focus on a common bonding curve for two tokens indicating a relation between the amounts of them. For tokens $A$ and $B$ with amounts $\alpha>0$ and $\beta > 0$ (respectively), it indicates that 
+$\alpha \cdot \beta = k$. For a commission fee $\lambda$ we denote $\gamma = (1 -\lambda)$. A transaction trading $\Delta \alpha > 0$ of token $A$ for $\Delta \beta > 0$ of token $B$ with $\lambda$ fee, must satisfy  $$(\alpha + \Delta \alpha\cdot\gamma) \cdot (\beta - \Delta \beta) = k,$$ implying  
+$\Delta \beta =$ $\frac{\beta \cdot \gamma \cdot \Delta \alpha} {\alpha + \gamma \cdot \Delta \alpha}$.
+DEXs using the bonding curve, maintaining a constant product of token amounts in pools, are known as Constant Product Market Makers (CPMMs). PancakeSwap and QuickSwap are CPMMs.
+%}
+
+\textbf{PancakeSwap and QuickSwap} are well-known DEXs on BNB Chain and Polygon, respectively. They have an automated market maker design and follow the bonding curve concept. %In this design, 
+The DEXs enable the
+creation of pools that can be used to trade any pair of fungible tokens and provide fees for liquidity providers. Consequently, they are extensively used and constitute a significant portion of their respective blockchains.
+
+We present some approximated statistics for PancakeSwap and QuickSwap to demonstrate their capacity in Table~\ref{table_etheruem_exchanges}. TVL (total value locked) refers to the total amount of money in all pools, and the number of pools as of January 13, 2023. PancakeSwap and QuickSwap are exclusively implemented on BNB Chain and Polygon, respectively. 
+
+
+
+\subsection{Related Work}
+\textbf{CPMMs overview.} Extensive research has been conducted on arbitrage in blockchains and CPMMs. In particular, a few papers analyzed theoretical and practical properties of constant product market makers. Angeris et al. \cite{DBLP:conf/aft/AngerisC20} analyze constant function market makers, which CPMMs are part of. They show under reasonably general assumptions that constant function market makers tend to report the correct price of assets. They also provide lower bounds, guaranteeing no user can drain the reserves of assets of a given DEX. An analysis of Uniswap is presented in~\cite{DBLP:journals/corr/abs-1911-03380}. The paper shows that CPMMs must closely track the reference market price under some common conditions. It also indicates that Uniswap is stable under various market conditions. The DEXs in our paper are CPMMs and, therefore, have the properties as described.
+
+\begin{table}[t!]
+\centering
+ \caption{ 10 Largest Blockchains in Crypto Ranked by total value locked  as of September 2023. Values for August 2025 are also indicated. \cite{coinMarkectCaps}}
+\begin{tabular}{||c c c||} 
+ \hline
+ Blockchain & Total Value Locked  & Total Value Locked \\ [0.5ex] %& Top trading pairs  \\ [0.5ex] 
+ & September 2023 &  August 2025\\
+ \hline
+ Ethereum & \$47.09B & \$121.26B \\
+  \hline
+ Tron & \$6.54B  & \$8.34B\\
+ \hline
+ BNB Chain & \$3.43B  & \$6.05B \\
+  \hline
+ Arbitrum & \$1.81B  & \$3.41B \\
+  \hline
+ Polygon & \$930.23M  & \$1.12B \\
+  \hline
+ Avalanche & \$612.37M & \$1.27B \\
+ \hline
+ Optimism & \$608.70M & \$815.82M\\
+  \hline
+Cronos & \$297.97M & \$468.17M\\
+  \hline
+ Kava & \$267.04M & \$268.63M\\
+   \hline
+ \end{tabular}
+ \label{table_block_chains}
+\end{table} 
+
+
+\begin{table}[t!]
+\centering
+ \caption{Basic details of the Analyzed DEXs.}
+\begin{tabular}{||c c c c||} 
+ \hline
+ DEX & TVL & Blockchain & Number of pools \\ [0.5ex] 
+  \hline
+ PancakeSwap & \$2.61B & BNB Chain & 17394  \\ 
+ \hline
+ QuickSwap & \$166.5M & Polygon & 2328 \\ 
+ \hline
+ \end{tabular}
+ \label{table_etheruem_exchanges}
+\end{table} 
+
+\textbf{Theoretical and empirical arbitrage analysis in DEXs.}
+Berg et al.~\cite{DBLP:journals/corr/abs-2203-07774} perform an empirical analysis to assess the effectiveness of Uniswap and SushiSwap in tracking the reference market. Their analysis involves identifying optimizable trades and cyclic arbitrage opportunities arising from market price inaccuracies. They show that market inefficiencies were especially common in the summer of 2020 and disappeared with time. They suggest that the market becomes less efficient when the prices of cryptocurrencies are highly volatile. Hansson~\cite{Arbitrage_in_Crypto_Markets} examines how arbitrageurs contribute to price discovery and efficiency in decentralized markets. The study identifies cross-exchange and triangular arbitrages by analyzing transaction data from Ethereum. The findings indicate that arbitrage profits are swiftly realized following price anomalies, showcasing the market's ability to adjust rapidly. Overall, Hansson underscores the role of arbitrageurs in enhancing efficiency within blockchain-based systems.
+
+Boonpeam et al.~\cite{boonpeam2021arbitrage} investigate the potential profits gained through DEXs and suggest an arbitrage system that can identify profit opportunities by trading token routes across different DEXs using statistical techniques. Khetan et al.~\cite{9702308} examine cryptocurrency exchange arbitrage opportunities and propose various strategies for arbitrage. They analyze Bitcoin pricing data from Binance, Kucoin, and Coinbase to identify the buy and sell markets for different timeframes and quantify profits from implementing an arbitrage strategy.
+
+Danos et al.~\cite{DBLP:conf/fc/DanosKP21} present a proposal for modeling the global money market of DeFi using an abstract notion of networks of DEXs. They formalize routing and arbitrage on these networks as convex optimization problems and provide bounds with closed formulas in the case of Uniswap. They propose a theoretical framework for studying cyclic arbitrage and analyze profitability conditions and optimal trading strategies for cyclic transactions and examine data from Uniswap V2.  %
+%. They examine exploitable arbitrage opportunities and market size with transaction-level data from Uniswap V2.  
+Wang et al.~\cite{Cyclic_arbitrage} introduce a theoretical framework for examining cyclic arbitrage and provide an analysis of the profitability conditions and optimal trading strategies involved. They also investigate the exploitable arbitrage opportunities in the same platform. 
+%and market size of cyclic arbitrages by analyzing the transaction-level data from Uniswap V2. %\orim{\cite{DanosKP21} and~\cite{Cyclic_arbitrage} study arbitrage opportunities within a single blockchain. In contrast, we study arbitrage opportunities across DEXs on different blockchains.}
+
+Sjursen et al.~\cite{AnalysesCrossChainArbitrages2} try to identify cross-chain arbitrage conducted by users using transaction data between Uniswap on four different blockchains: Ethereum, Arbitrum, Optimism, and Polygon. In contrast, we do not try to identify cross-chain arbitrages done by users. Using a theoretical framework, we analyze cross-chain arbitrage opportunities between the exchanges that users did not utilize.
+
+Overall, previous works studied arbitrages in DEXs within a single blockchain. 
+In contrast, we study arbitrages between DEXs on different blockchains. To the best of our knowledge, our paper is the first to empirically study opportunities for cross-chain arbitrage between DEXs. Cross-chain arbitrage has been mostly formalized, but no work has been done to understand its existence and potential revenue, excluding~\cite{AnalysesCrossChainArbitrages2}. Our work aims to provide a theoretical framework to study cross-chain arbitrage empirically and to provide insights into its profitability and the ability to utilize it. 
+
+
+\textbf{Recent works on cross-chain arbitrage.} 
+A preliminary version of this paper appeared in January 2024 at the International Conference on Communication Systems and Networks (COMSNETS)~\cite{mazor2024empirical}. This work is enhanced with the new Section~\ref{section_risk} on the analysis of the risk associated with cross-chain arbitrage. 
+
+Following the conference version of the paper, we have observed several recent works on the topic such that our conference version has potentially inspired some of them. Lao, Chen and Wang described FluxLayer~\cite{fluxlayer}, a framework based on under-collateralised leverage lending as a fast and cheap solution to cross-chain arbitrage. The solution is motivated by the common fragmentation of liquidity over exchanges and multiple blockchains and aims to connect market makers of various roles. Ahuja and Lodha suggested CrossTenet~\cite{CrossTenet} a validation scheme of transactions in a permissioned settings of multiple chains. The validation should identify potential cycles over transactions and mitigate those implementing cyclic cross-chain arbitrage. 
+
+
+\section{A Framework for Cross-chain Arbitrage}
+This section formalizes the concepts and definitions for a theoretical framework to study cross-chain arbitrage. We use the framework in Section~\ref{DataCollection} to collect cross-chain arbitrages between PancakeSwap and QuickSwap. 
+
+A decentralized exchange (DEX) runs over a particular blockchain $C$ and supports a collection of tokens $T = \{t_1, \ldots, t_n\}$ where $n$ is the number of tokens. It supports trading between selected pairs of tokens in $T$  such that the set of pairs is  $P \subseteq T \times T$. For $p = \{t_i, t_j\} \in P$, one can trade values of token $t_i$ for values of token $t_j$ and vice versa. The trading is supported through a liquidity pool of tokens dedicated to this pair. The amount of the two tokens in the pool can vary over time. The initial values are based on the amounts at the pool establishment.
+
+\begin{definition}[Swap]
+is the exchange of $n_i$ of $t_l$ for $n_j$ of $t_r$ over blockchain $C$ as follows: 
+\begin{center}
+    $n_i \cdot t_l \xrightarrow {C} n_j \cdot t_r$
+\end{center}
+\end{definition}
+
+\begin{definition}[Cyclic swap sequence]
+CSS in short, is a sequence of $m \in \mathbb{N^+}$ token swaps satisfying: 
+%\newline
+%1: $n_1\cdot t_1 \xrightarrow {C_1} n_2 \cdot t_2$. \newline
+%2: $n_2 \cdot t_2 \xrightarrow {C_2} n_3 \cdot t_3$. \newline
+%... \newline
+%$m$: $n_m \cdot t_m \xrightarrow {C_m} n_{m+1} \cdot t_1$. %\newline
+\begin{align*} 
+1 &:  n_1\cdot t_1 \xrightarrow {C_1} n_2 \cdot t_2 \\ 
+2 &:  n_2 \cdot t_2 \xrightarrow {C_2} n_3 \cdot t_3\\
+&\ldots\\
+m &: n_m \cdot t_m \xrightarrow {C_m} n_{m+1} \cdot t_1
+\end{align*}
+\end{definition}
+
+A CSS is a type of arbitrage that is considered token-profitable when the arbitrageur earns an additional amount from the value of the token it started with $n_{m+1} > n_{1}$. In blockchain systems, each transaction incurs gas fees for execution. These fees are on top of the commission charges imposed by DEXs. To determine the gas fees for a transaction, one must multiply the gas price with the transaction gas limit. The gas limit reflects the work needed to execute the transaction.
+
+A  CSS is profitable when the token revenue value $(n_{m+1}-n_{1}) \cdot t_1$ exceeds the fees paid for the CSS. To allow such arbitrage, each token referred on multiple chains must have an implementation on them; for instance, $t_1$ should have an implementation on ${C_m}$ and ${C_1}$. We consider the different implementations of the same token on different chains to have the same value as they are entwined. 
+
+
+
+%\textbf{Cross-Exchange} arbitrage conducts swaps in different exchanges.
+
+%\textbf{Owned-token} arbitrage is when the arbitrageur owns some amount of token A and runs an arbitrage to increase  that amount.
+
+\label{Cyclic cross-chain arbitrage} \textbf { Cyclic cross-chain arbitrage} involves more than one chain. There are several types of arbitrages. We focus on cyclic cross-chain arbitrage because of the gap in the literature on this type of arbitrage. We consider cyclic cross-chain arbitrage between two chains. Assume we have $m$ tokens $\{t_i |\  i \in[1,m], m \geq 5 \}$, where every two consecutive tokens share a pool, and two separate chains $C_1$, $C_2$ where $t_1$ and $t_{k}$ for some $k \in[4,m-1] $  are implemented on both chains. We denote it as an $m$-cycle cross-chain. 
+The following CSS is considered an $m$-cycle cross-chain arbitrage with two chains: 
+%\label{css} \newline
+%$1$: $n_1\cdot t_1 \xrightarrow {C_1} n_2 \cdot t_2$. %\newline
+%$2$: $n_2 \cdot t_2 \xrightarrow {C_1} n_3 \cdot t_3$. %\newline
+%... \newline
+%$k-1$: $n_{k-1} \cdot t_{k-1} \xrightarrow {C_1} n_k \cdot %t_k$. \newline
+%$k$: $n_k \cdot t_k \xrightarrow {C_2} n_{k+1} \cdot %t_{k+1}$. \newline
+%... \newline
+%$m$: $n_{m} \cdot t_{m} \xrightarrow {C_2} n_{m+1} \cdot %t_{1}$. \newline
+% \label{CSS} 
+\begin{align*} 
+1 &:  n_1\cdot t_1 \xrightarrow {C_1} n_2 \cdot t_2 \\ 
+%2 &:  n_2 \cdot t_2 \xrightarrow {C_1} n_3 \cdot t_3\\
+&\ldots\\
+k-1 &: n_{k-1} \cdot t_{k-1} \xrightarrow {C_1} n_k \cdot t_k\\
+k &: n_k \cdot t_k \xrightarrow {C_2} n_{k+1} \cdot t_{k+1}\\
+&\ldots\\
+m &: n_{m} \cdot t_{m} \xrightarrow {C_2} n_{m+1} \cdot t_{1}.
+\end{align*}
+
+
+For short we refer to cyclic cross-chain arbitrage simply as cross-chain arbitrage. We calculate the profitability from such an arbitrage by calculating the optimal input amount $n_1$ that maximizes the difference between the output amount to the input amount $n_{m+1} - n_1$  (similar to Wang et al.~\cite{Cyclic_arbitrage}). We then use $n_1$ to calculate the revenue. To calculate the profit, we need to approximate the gas fees for the transaction. We denote it as transaction fee for simplicity. 
+We use Bitquery~\cite{bitquery} to obtain all the gas fees for transactions involving trades on PancakeSwap and QuickSwap between December 12, 2022 and January 13, 2023. Subsequently, this data is used to estimate the gas fees an arbitrageur would incur for conducting cross-chain arbitrage during this period. The analysis of cross-chain arbitrage for these dates is presented in  Section~\ref{dataAnlysis}. 
+
+In Fig.~\ref{TransTrades}, we show the transaction fee by the amount of swaps in the transaction. A higher number of swaps requires more work and, therefore, a higher transaction fee. The transactions with one swap have the lowest average fee, with 0.3 USD per transaction. About 50\% of them are between 0.1-0.19 USD. The low average is because they require the lowest amount of work with one swap. The transactions with two swaps have an average fee of 0.42 USD per transaction, and about 40\% of them are between 0.2-0.29 USD. The transactions with three swaps have an average fee of 0.68 USD. About 33\% of them are between 0.3-0.49 USD. The more swaps, the higher the transaction fee. In total, the average fee of all transactions is 0.36 USD. 
+
+We note that cross-chain arbitrage consists of swaps from PancakeSwap and QuickSwap. The transaction fee in QuickSwap has typically relatively low values. Most transactions have fees between 0.005-0.049 USD, as shown in Fig.~\ref{TransTradesQuick}. Therefore, the transaction fee for the cross-chain arbitrage is determined by the transaction fee in PancakeSwap. We retrieved the transactions in QuickSwap to approximate the transaction fee for arbitrages that are solely in QuickSwap, which we analyze in Section~\ref{dataAnlysis}. The transactions with three swaps have an average fee of 0.035 USD. About 57\% of them are between 0.01-0.049 USD. 
+
+\begin{figure}
+    \begin{tikzpicture}
+\centering
+\begin{axis}[
+    ybar, 
+    enlargelimits=0.08,
+    %height= 0.8\linewidth, % Scale the plot to \linewidth
+    height=0.75*\axisdefaultheight,
+    width= 1\linewidth,
+    %ymin = 0, ymax = 40,
+    %xmin=-0.4, xmax=11.4,
+    %bar width=0.04cm,
+    %symbolic x coords={0, 10, 50},
+    %xtick={0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+    %xticklabels={500, 1000, 2000, 4000, 8000, 12000, 16000, 20000, 24000, 24000+},
+    xtick={0,1,2,3,4,5,6,7,8,9},
+    xticklabels={
+0-0.09,
+0.1-0.19,
+0.2-0.29,
+0.3-0.39,
+0.4-0.49,
+0.5-0.59,
+0.6-0.69,
+0.7-0.99,
+% 0.7-0.79,
+% 0.8-0.89,
+% 0.9-0.99,
+1.0-1.89,
+1.9+
+},
+x tick label style={rotate=45, anchor=north east, inner sep=0mm},
+x label style={ below=1mm},
+    xlabel = {Transaction fee (USD)},
+    ylabel = {Percentage (\%)},
+    %ytick = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %yticklabels = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %grid = both,
+    ymajorgrids=true,
+    %width = 0.45\textwidth,
+    %height = 0.18\textwidth,
+    legend style={at={(0.7, 1)},anchor=north,legend cell align=left}
+]
+ 
+% Alternative evaluation
+% \addplot[ybar,bar width=0.04cm,fill=blue,draw=black] plot
+% %\addplot 
+% coordinates {
+% (0,3.09)
+% (1,36.58)
+% (2,28.38)
+% (3,11.83)
+% (4,4.91)
+% (5,3.30)
+% (6,2.87)
+% (7,4.82) %0.7-0.99
+% %(7,1.94)
+% %(8,1.65)
+% %(9,1.23)
+% (8,3.05)%1-1.89
+% (9,1.06)
+% };
+
+% Alternative evaluation
+\addplot[ybar,bar width=0.04cm,fill=blue,draw=black] plot
+%\addplot 
+coordinates {
+(0,3.17)
+(1,49.64)
+(2,26.08)
+(3,7.96)
+(4,3.40)
+(5,2.00)
+(6,1.90)
+(7,3.75)%0.7-0.99
+(8,1.20)
+(9,0.85)
+
+};
+
+% Alternative evaluation
+\addplot[ybar,bar width=0.04cm,fill=green,draw=black] plot
+%\addplot 
+coordinates {
+(0,2.30)
+(1,1.38)
+(2,42.18)
+(3,24.02)
+(4,7.88)
+(5,6.21)
+(6,4.15)
+(7,8.35)
+%(7,2.70)
+%(8,2.59)
+%(9,1.70)
+(8,2.83)
+(9,0.64)
+%(11,2.78)
+
+
+
+};
+% Alternative evaluation
+\addplot[ybar,bar width=0.04cm,fill=red,draw=black] plot
+%\addplot 
+coordinates {
+(0,6.06)
+(1,3.44)
+(2,3.95)
+(3,17.45)
+(4,15.65)
+(5,6.21)
+(6,4.15)
+(7,8.35)
+%(7,2.70)
+%(8,2.59)
+%(9,1.70)
+(8,2.83)
+(9,0.64)
+
+};
+
+
+
+% Alternative evaluation
+\addplot[ybar,bar width=0.04cm,fill=yellow,draw=black] plot
+%\addplot 
+coordinates {
+(0,5.21)
+(1,3.33)
+(2,3.37)
+(3,14.45)
+(4,13.22)
+(5,9.13)
+(6,10.75)
+(7,17.48)
+(8,17.35)
+(9,5.66)
+
+};
+
+\legend{
+     % 1 $\leq$ swaps number, 
+     swaps number = 1 ,
+     swaps number = 2 ,
+     swaps number = 3 ,
+     4 $\leq$ swaps number,
+}
+
+  \end{axis}
+\end{tikzpicture}
+    \caption{Distribution of the transaction fee per swaps number in PancakeSwap}
+ \label{TransTrades}
+\end{figure}
+
+\begin{figure}
+    \begin{tikzpicture}
+\centering
+\begin{axis}[
+    ybar, 
+    height=0.7*\axisdefaultheight,
+    width= 1\linewidth,
+    %height=7cm, width=7cm,
+    %ymin = 0, ymax = 40,
+    %xmin=-0.4, xmax=11.4,
+    %bar width=0.04cm,
+    %symbolic x coords={0, 10, 50},
+    %xtick={0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+    %xticklabels={500, 1000, 2000, 4000, 8000, 12000, 16000, 20000, 24000, 24000+},
+    xtick={0,1,2,3,4,5},
+    xticklabels={
+0-0.0009,
+0.001-0.0049,
+0.005-0.009,
+0.01-0.049,
+0.05-0.09,
+0.1+,
+},
+x tick label style={rotate=45, anchor=north east, inner sep=0mm},
+x label style={ below=1mm},
+    xlabel = {Transaction fee (USD)},
+    ylabel = {Percentage (\%)},
+    %ytick = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %yticklabels = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %grid = both,
+    ymajorgrids=true,
+    %width = 0.45\textwidth,
+    %height = 0.18\textwidth,
+    legend style={at={(0.25, 1.15)},anchor=north,legend cell align=left}
+]
+ 
+% % Alternative evaluation
+% \addplot[ybar,bar width=0.06cm,fill=blue,draw=black] plot
+% %\addplot 
+% coordinates {
+% (0,0.0074)%0-0.0009
+% (1,10.90)%0.001-0.0049
+% (2,34.96)% 0.005-0.009,
+% (3,45.77)% 0.01-0.049,
+% (4,4.81)% 0.05-0.1,
+% (5,3.53)% 0.1+
+% };
+
+% Alternative evaluation
+\addplot[ybar,bar width=0.06cm,fill=blue,draw=black] plot
+%\addplot 
+coordinates {
+(0,0.006)%0-0.0009
+(1,13.03)%0.001-0.0049
+(2,37.53)% 0.005-0.009,
+(3,42.58)% 0.01-0.049,
+(4,3.83)% 0.05-0.1,
+(5,3.00)% 0.1+
+};
+
+% Alternative evaluation
+\addplot[ybar,bar width=0.06cm,fill=green,draw=black] plot
+%\addplot 
+coordinates {
+(0,0.0074)
+(1,1.18)
+(2,26.37)
+(3,60.08)
+(4,7.32)
+(5,5.02)
+};
+
+\addplot[ybar,bar width=0.06cm,fill=red,draw=black] plot
+%\addplot 
+coordinates {
+(0,0.026)
+(1,0.09)
+(2,22.55)
+(3,65.00)
+(4,8.10)
+(5,4.21)
+};
+
+
+% Alternative evaluation
+\addplot[ybar,bar width=0.06cm,fill=yellow,draw=black] plot
+%\addplot 
+coordinates {
+(0,0)
+(1,0.01)
+(2,2.74)
+(3,57.42)
+(4,24.63)
+(5,15.17)
+};
+
+
+
+\legend{
+     % 1 $\leq$ swaps number, 
+     swaps number = 1 ,
+     swaps number = 2 ,
+     swaps number = 3 ,
+     4 $\leq$ swaps number,
+}
+
+  \end{axis}
+\end{tikzpicture}
+    \caption{Distribution of the  transaction fee per swaps number in QuickSwap}
+ \label{TransTradesQuick}
+\end{figure}
+
+
+
+% Cross-chain arbitrage introduces more arbitrage possibilities because it opens up more combinations with different exchanges from different chains. However, it is much harder to perform. The following \cite{unity} defines cross-chain arbitrage and surveys the problems with successfully performing it. The issues originate from the need to transfer assets from two chains or conduct swaps from both chains simultaneously.
+% \orim{add risks, strategy and more}
+ 
+% %6 - https://arxiv.org/pdf/2112.01472.pdf
+
+
+
+
+\section{Data Collection}\label{DataCollection}
+In this section, we present the data we collect for the data analysis in Section~\ref{dataAnlysis} of arbitrages in PancakeSwap, QuickSwap, and between them. We note that the arbitrages we collect are arbitrage opportunities in the blockchains at the analyzed timestamps that arbitrageurs have not yet utilized. To collect arbitrages, we need the state of each DEX at each timestamp. As discussed, each DEX consists of multiple pools. Thus, the state of the DEX at a timestamp is determined by the state of its pools.
+To retrieve all the pools of each DEX, we utilize their factory smart contract, primarily used for deploying the smart contracts of pools. The factory smart contract emits a PoolCreated event whenever a pool is created with its deployment address. The sync event is emitted when there is a change in the pool. It includes the amount of each token in the pool, block number, and timestamp. %In other words, it provides for the state of the pool.
+
+We collect all the pools created until January 13, 2023. For each pool, we extract its state between December 12, 2022 and January 13, 2023. We only include pools with a sync event during this month to avoid deprecated pools. We denote chain1 and chain2 as the numbers of chains of the analyzed respected DEXs. We use several algorithms to acquire the arbitrages, summarized as Algorithms~\ref{alg:FindArbitrages}-\ref{alg:FindArbitragesFunc}.  
+
+
+
+Algorithm~\ref{alg:FindArbitrages} describes the collection of arbitrages. startChain1Time indicates the start time of the analysis. GetChain2Time receives a timestamp and returns the timestamp of a block that was either created at the same time or at the nearest earlier time on chain2. endChain1Time indicates the end time of the analysis. NextTime receives a timestamp and a chain number and returns the subsequent timestamp of a block created on the specified chain after the provided timestamp.
+For each timestamp, we describe the state of the two DEXs as a graph. Vertices are tokens and edges indicate the amount of each of the two connected tokens in the pool between them. 
+
+
+\begin{algorithm}[!t]
+\small
+ %   \DontPrintSemicolon
+    $chain1Time \leftarrow startChain1Time$\\
+    $chain2Time \leftarrow GetChain2Time(chain1Time)$ \\
+    \While{$chain1Time < endChain1Time$} { 
+   $G \leftarrow$ BuildGraph$(chain1Time,chain2Time)$ \\
+   FindArbitrages$(G,MAX(chain1Time,chain2Time))$ \\
+   $chain1TimeNext \leftarrow$ NextTime$(chain1Time,chain1)$ \\
+   $chain2TimeNext \leftarrow$ NextTime$(chain2Time,chain2)$ \\
+        \eIf{$chain1TimeNext \leq chain2TimeNext$} {
+            $chain1Time \leftarrow         chain1TimeNext$
+            
+            \If{$chain1TimeNext == chain2TimeNext$}{
+             $chain2Time \leftarrow        chain2TimeNext$
+             }
+        }
+        {
+        $chain2Time \leftarrow         chain2TimeNext$
+        }
+    }
+    \caption{Collect arbitrages between two DEXs on separate chains}
+    \label{alg:FindArbitrages}
+\end{algorithm}
+
+
+
+Algorithm~\ref{alg:BuildGraph} describes the building of the graph. Pools refers to all the pool contracts in the DEXs and chain1Pools refers to the pool contracts in the DEX on chain1. GetClosestState receives a pool contract, timestamp, and chain number and returns the closest smallest state of the pool using the sync events (the amounts of each token in the pool). 
+
+Algorithm~\ref{alg:FindArbitragesFunc} receives a graph and saves all arbitrages by timestamp. sharedTokens refers to tokens that have an implementation on both chains. PathsUpLen2 returns all paths, with a maximum length of two, between vertices on a given chain. TestArbitrage determines whether the arbitrage is profitable and valid (involving more than two swaps). SaveArbitrage receives the arbitrage, timestamp, and the starting chain of the arbitrage, and based on these parameters, it saves the arbitrage.
+Using these algorithms, we can acquire up to 4-cycle cross-chain arbitrages between two DEXs.
+%}
+
+
+
+
+
+
+\begin{algorithm}[!t]
+\small
+    Initialize an empty graph $G$\\
+    \For{pool in Pools} {
+        \eIf{pool in chain1Pools}{
+            $e \leftarrow$ GetClosestState$(pool,chain1Time,chain1)$
+        }{
+            $e \leftarrow$ GetClosestState$(pool,chain2Time,chain2)$
+        }
+        Add $e$ to $G$\\
+    }
+    \Return $G$
+    
+    \caption{BuildGraph $(chain1Time,chain2Time)$
+    }
+    \label{alg:BuildGraph}
+\end{algorithm}
+
+
+
+\begin{algorithm}[!t]
+\small
+    \For{$tokenS$ in sharedTokens} {
+        \For{$tokenM$ in sharedTokens} {
+            \For{ $Ch$ in $\{chain1,chain2\}$} {
+                $Ch' \leftarrow chain1$\\
+                \If{$Ch ==  chain1$}{
+                    $Ch' \leftarrow chain2$
+                }  
+                $pathsStart \leftarrow$ PathsUpLen2$(tokenS,tokenM,Ch)$\\
+                $pathsEnd \leftarrow$ PathsUpLen2$(tokenM,tokenS,Ch')$\\
+                \For{pathS in pathsStart} {
+                    \For{pathE in pathsEnd} {
+                        \If{\text{TestArbitrage}($pathS$,$pathE$,$Ch$)}{
+                            SaveArbitrage($pathS$, $pathE$, $timestamp$,$Ch$)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    \caption{FindArbitrages $(G,timestamp)$
+    }
+    \label{alg:FindArbitragesFunc}
+\end{algorithm}
+\normalsize
+
+
+
+
+
+Fig.~\ref{figure_Arbitrage_Len} illustrates the structure of the cross-chain arbitrages between the two DEXs. 
+To understand the relationship between cross-chain arbitrage and single-chain arbitrage, we collect arbitrages of length three from each DEX separately. The considered arbitrages are in the form $A \rightarrow B \rightarrow C \rightarrow A$ where $A$ is among the shared tokens $sharedTokens$. They were considered for their joint tokens with the cross-chain arbitrages and similar structure. 
+We use public APIs from BscScan and polygonscan to get the addresses of the pools, Bitquery to query for the timestamps, and Moralis to get the sync events and metadata on the tokens. 
+
+\begin{figure}[t!]
+\centering
+  \subfigure[Length = 3] {
+\begin{tikzpicture}[->,>=stealth', scale=0.75, every node/.style={scale=0.75}]
+  % Smaller Rectangle 1
+  \draw (0,0) rectangle (1,3);
+  \node at (0.5,3.5) {DEX X};
+
+  % Smaller Rectangle 2
+  \draw (2,0) rectangle (3,3);
+  \node at (2.5,3.5) {DEX Y};
+
+  % Smaller Nodes in Rectangle 1
+  \node[draw, circle, minimum size=0.5cm] (A) at (0.5,2.5) {A};
+  \node[draw, circle, minimum size=0.5cm] (B) at (0.5,1.5) {B};
+  \node[draw, circle, minimum size=0.5cm] (C) at (0.5,0.5) {C};
+
+  % Smaller Nodes in Rectangle 2
+  \node[draw, circle, minimum size=0.5cm] (D) at (2.5,2.5) {D};
+  \node[draw, circle, minimum size=0.5cm] (F) at (2.5,0.5) {F};
+
+  % Edges in Rectangle 1
+  \draw[->] (C) -- (B);
+  \draw[->] (B) -- (A);
+
+  % Edges in Rectangle 2
+  \draw[->] (D) -- (F);
+
+  % Dotted edge from C to F and A to D
+  \draw[dotted,-] (C) -- (F);
+  \draw[dotted,-] (A) -- (D);
+\end{tikzpicture}
+  }  
+  \hspace{1cm}
+  \subfigure[Length = 4] {
+\begin{tikzpicture}[->,>=stealth', scale=0.75, every node/.style={scale=0.75}]
+  % Smaller Rectangle 1
+  \draw (0,0) rectangle (1,3);
+  \node at (0.5,3.5) {DEX X};
+
+  % Smaller Rectangle 2
+  \draw (2,0) rectangle (3,3);
+  \node at (2.5,3.5) {DEX Y};
+
+  % Smaller Nodes in Rectangle 1
+  \node[draw, circle, minimum size=0.5cm] (A) at (0.5,2.5) {A};
+  \node[draw, circle, minimum size=0.5cm] (B) at (0.5,1.5) {B};
+  \node[draw, circle, minimum size=0.5cm] (C) at (0.5,0.5) {C};
+
+  % Smaller Nodes in Rectangle 2
+  \node[draw, circle, minimum size=0.5cm] (D) at (2.5,2.5) {D};
+  \node[draw, circle, minimum size=0.5cm] (E) at (2.5,1.5) {E};
+  \node[draw, circle, minimum size=0.5cm] (F) at (2.5,0.5) {F};
+
+  % Edges in Rectangle 1
+  \draw[->] (C) -- (B);
+  \draw[->] (B) -- (A);
+
+  % Edges in Rectangle 2
+  \draw[->] (D) -- (E);
+  \draw[->] (E) -- (F);
+
+  % Dotted edge from C to F and A to D
+  \draw[dotted,-] (C) -- (F);
+  \draw[dotted,-] (A) -- (D);
+\end{tikzpicture}
+  }
+    
+    \caption{Cross-chain arbitrages with lengths three and four. A, B, C, D, E, F refer to various tokens. Solid arrows refer to swaps as part of the cyclic arbitrage. Dashed lines indicate the same token in two DEXs. The length of an arbitrage equals its number of swaps.}
+    \label{figure_Arbitrage_Len}
+\end{figure} 
+
+\begin{figure*}[t!]
+       \centering
+      \subfigure[The ratio between DAI to USDT] {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          %xticklabel={\day.\month},
+          %width= 0.48\linewidth, % Scale the plot to \linewidth
+          %height=0.76*\axisdefaultheight, % Scale the plot to 
+        height=0.6*\axisdefaultheight, % Scale the plot to 
+    width= 1\linewidth,
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xlabel=Date, % Set the labels
+          ylabel=DAI/USDT,
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          %y unit=\si{\ampere},
+          legend style={at={(0.5,1.1)},anchor=north,legend cell align=left},nodes={scale=0.63, transform shape},
+          legend entries={PancakeSwap, QuickSwap},
+          x tick label style={rotate=45,anchor=east,font=\large}, 
+          xlabel style= {font=\Large},
+          ylabel style= {font=\large},
+        ]
+        \addplot[color=red] table[x=x,y=y,col sep=comma] {Main/Graphs_CSV/ratios/DAI-USDT-pancakeB.csv};
+        \addplot[color=blue] table[x=x,y=y,col sep=comma] {Main/Graphs_CSV/ratios/DAI-USDT-sushiswap.csv};
+      \end{axis}
+    \end{tikzpicture}
+    \label{DAI_USDT}
+    }
+     %\hfill
+    % \hspace*{1em}  % reduces horizontal space!
+     \subfigure[The ratio between USDC to WBNB]
+     {
+     \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          %xticklabel={\day.\month},
+        %  width= 0.48\linewidth, % Scale the plot to \linewidth
+       % height=0.76*\axisdefaultheight,
+            height=0.6*\axisdefaultheight, % Scale the plot to 
+    width= 1\linewidth,
+        % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xlabel=Date, % Set the labels
+          ylabel=USDC/WBNB,
+          %y unit=\si{\ampere},
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          legend style={at={(0.8,0.5)},anchor=north,legend cell align=left},nodes={scale=0.63, transform shape},
+          %legend entries={PancakeSwap, QuickSwap},
+          x tick label style={rotate=45,anchor=east,font=\large}, 
+          xlabel style= {font=\Large},
+          ylabel style= {font=\large},
+        ]
+        \addplot[color=red] table[x=x,y=y,col sep=comma] {Main/Graphs_CSV/ratios/USDC-WBNB-pancakeB.csv};
+        \addplot[color=blue] table[x=x,y=y,col sep=comma] {Main/Graphs_CSV/ratios/USDC-WBNB-sushiswap.csv};
+      \end{axis}
+    \end{tikzpicture}
+      \label{USDC_WBNB}
+    }
+    \caption{Ratios between DAI to USDT and USDC to WBNB in both DEXs.  }
+        \label{DAI_USDT_USDC_WBNB}
+\end{figure*}
+
+
+
+\begin{figure*}[t!]
+       \centering
+      \subfigure[Number of arbitrages by date between PancakeSwap and QuickSwap] {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          %xticklabel={\day.\month},
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel=Date, % Set the labels
+          ylabel=Number of arbitrages,
+          %x unit=\si{sec}, % Set the respective units
+          %y unit=\si{\ampere},
+          legend style={at={(0.55,1.02)},anchor=north,legend cell align=left},
+          nodes={scale=0.8, transform shape},
+          legend entries={
+          0.1 $\leq$ revenue $<$ 0.42, 
+          0.42 $\leq$ revenue $<$  1.9, 
+          revenue $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east}, 
+          xlabel style= {font=\normalsize},
+        ]
+        \addplot[color=red] table[x=Time(sec),y= Number of arbitrages,col sep=comma] {Main/Graphs_CSV/CrossChain/amountOfArbitragePerTimeStamp2NoDiff_0.1.csv};
+        \addplot[color=green] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/CrossChain/amountOfArbitragePerTimeStamp2NoDiff_0.42.csv};
+        \addplot[color=blue] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/CrossChain/amountOfArbitragePerTimeStamp2NoDiff_1.9.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+     %\hfill
+     %% \hspace*{1em}  % reduces horizontal space!
+     \subfigure[Total potential revenue over all arbitrages by date between PancakeSwap and QuickSwap]
+     {
+    \begin{tikzpicture}
+    \centering
+      \begin{axis}[
+          date coordinates in=x,
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+          ymode=log,
+          %xticklabel={\day.\month},
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          ytick={1,10,100,1000,10000},
+          yticklabels={1,10,100,1000,10000},
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xlabel=Date, % Set the labels
+          ylabel=Revenue (USD), % Set the respective units
+          %y unit=\si{\ampere},
+          %legend style={at={(0.75,0.99)},anchor=north,legend cell align=left},
+          nodes={scale=0.8, transform shape},
+          %,font=\tiny,minimum width=0.1cm, minimum height=0.1cm},
+          %legend entries={revenue $\geq$ 0.1, revenue $\geq$ 0.42, revenue $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east}, 
+          xlabel style= {font=\normalsize},
+        ]
+        \addplot[color=red] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/CrossChain/allRevenue/amountOfRevenuPerTimeStamp_0.1.csv};
+        \addplot[color=green] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/CrossChain/allRevenue/amountOfRevenuPerTimeStamp_0.42.csv};
+        \addplot[color=blue] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/CrossChain/allRevenue/amountOfRevenuPerTimeStamp_1.9.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+    \caption{The number and revenue of arbitrages between PancakeSwap and QuickSwap}
+        \label{Revenue_AMOUNT_CrossChain}
+\end{figure*}
+
+
+\section{Data Analysis} \label{dataAnlysis}
+This section provides an analysis of the arbitrage opportunities between PancakeSwap and QuickSwap as identified with our framework.
+For simplicity, we divide this section into three subsections. 
+In the first 
+subsection~\ref{Tokenscomparison}, we present an intuition for arbitrage possibilities between the two chains. The second subsection~\ref{RevenueArbitrages} analyzes the profitability and number of arbitrages, while the third subsection~\ref{DurationArbitrages} analyzes the duration of cross-chain arbitrages. 
+
+
+
+
+Along the section, the revenue amounts are calculated based on arbitrages that do not share a pool. These refer to edge-disjointness in the graph representation. This is to avoid summing up revenues that utilize the same price discrepancy more than once. In contrast, we count all possible arbitrage opportunities as price discrepancies that can be utilized in different ways. Revenue is measured in USD at the exchange rate at the time of the arbitrage within the exchange. 
+%USDC is a token that aims to maintain a stable value pegged to the USD. Transaction fees are measured in USD. This allows easy joint consideration of fees (in USD) and revenues (in USDC). 
+While is transaction fees are measured in USD, exchange rate are sometimes expressed in USDC and USDT, two stablecoins which are tokens that aim to maintain a stable value pegged to the USD. We simply covert them to USD to express revenue in for consistency. 
+
+\subsection{Tokens comparison}\label{Tokenscomparison}
+The following figures present the price ratio of tokens implemented on each chain and traded in the DEXs. Fig.~\ref{DAI_USDT} shows over time the price of a stablecoin named DAI in terms of the stablecoin USDT. In each DEX, the price remains close to 1, implying a slight difference in the prices over the two DEXs. For most of the time period, the price ratios of the two stay within a range of 0.99 and 1.01. In Fig.~\ref{USDC_WBNB} the ratios between the token prices are highly correlated following the high trade rate in both DEXs. 
+
+\begin{figure*}[t!]
+       \centering
+      \subfigure[Number of arbitrages by date in PancakeSwap] {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel= Date, % Set the labels
+          ylabel=Number of arbitrages,
+          %x unit=\si{sec}, % Set the respective units
+          %y unit=\si{\ampere},
+          legend style={at={(0.5,1)},anchor=north,legend cell align=left},nodes={scale=0.8, transform shape},
+          legend entries={
+          0.1 $\leq$ revenue $<$ 0.68, 
+          0.68 $\leq$ revenue $<$ 1.9, 
+          revenue $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east}, 
+          ylabel style= {font=\normalsize},
+          xlabel style= {font=\normalsize}
+        ]
+        \addplot[color=red] table[x=Time(sec),y= Number of arbitrages,col sep=comma] {Main/Graphs_CSV/Pancake/amountOfArbitragePerTimeStamp2NoDiff_0.1.csv};
+        \addplot[color=green] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/Pancake/amountOfArbitragePerTimeStamp2NoDiff_0.68.csv};
+        \addplot[color=blue] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/Pancake/amountOfArbitragePerTimeStamp2NoDiff_1.9.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+     %\hfill
+     % \hspace*{1em}  % reduces horizontal space!
+     \subfigure[Total potential revenue over all arbitrages by date in PancakeSwap]
+     {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          ymode=log,
+          %xticklabel={\day.\month},
+          ytick={1,10,100,500,1000,10000},
+          yticklabels={1,10,100,500,1000,10000},
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel= Date, % Set the labels
+          ylabel=Revenue (USD),
+          label style={font=\large},
+          %x unit=\si{sec}, % Set the respective units
+          %y unit=\si{\ampere},
+          legend style={at={(0.5,-0.5)},anchor=north,legend cell align=left},nodes={scale=0.63, transform shape},
+          %legend entries={profit $\geq$ 0.1, profit $\geq$ 0.42, profit $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east,font=\large}, 
+          ylabel style= {font=\large},
+          xlabel style= {font=\Large}
+        ]
+        \addplot[color=red] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/Pancake/amountOfRevenuPerTimeStamp_0.1.csv};
+        \addplot[color=green] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/Pancake/amountOfRevenuPerTimeStamp_0.68.csv};
+        \addplot[color=blue] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/Pancake/amountOfRevenuPerTimeStamp_1.9.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+    \caption{The number and revenue of arbitrages in PancakeSwap}
+        \label{Revenue_AMOUNT_PANCAKE}
+\end{figure*}
+
+We use the difference between the exchange rates of tokens  shared between the chains, combined with different exchange rates of tokens not necessarily shared to find cross-chain arbitrages.
+
+
+
+
+
+
+\subsection{Revenue and number of arbitrages}\label{RevenueArbitrages} 
+
+In the following figures, we present the revenue
+with respect to the approximation of the transaction fee
+required to implement the arbitrage. We divide the fee into three categories: lower bound, average, and high bound. Those categories are based on Fig.~\ref{TransTrades} and Fig.~\ref{TransTradesQuick}. Arbitrages in PancakeSwap and QuickSwap require three swaps to complete. Between PancakeSwap and QuickSwap,  at most two swaps are required at each exchange to complete the arbitrage. As discussed, the number of swaps affects the transaction fee. Therefore, the categories relate to the number of swaps.
+
+
+
+We denote a token $A$ in PancakeSwap by $A_P$ and a token B in QuickSwap as $B_Q$. In Fig.~\ref{Revenue_AMOUNT_CrossChain} until December 17, the revenue spans between 50 to 80 USD. This is mainly due to discrepancies in 
+$U_P-USDC_P, U_P-USDT_P$. On December 17, the revenues surpassed 1,000 USD and peaked at approximately 10,000 USD. Arbitrages that use the pool $WBNB_Q- USDC_Q$ combined with pools in PancakeSwap produce high revenue, thousands of USD. For example, $USDC_P \rightarrow BUSD_P \rightarrow WBNB_P - WBNB_Q \rightarrow USDC_Q$ produces a revenue of 10,877 USD. Note that  this amount of revenue is not reached in PancakeSwap and QuickSwap
+(as can be observed from the graphs to follow). 
+%even though the discrepancy exists in one of the DEXs as this arbitrage does not exist in Fig.~\ref{Revenue_AMOUNT_Exclude}. 
+Following December 17, revenue stabilizes at around 40 USD mainly due to the discrepancy in 
+$U_P-USDC_P, U_P-USDT_P$. 
+
+
+
+
+
+Next, Fig.~\ref{Revenue_AMOUNT_PANCAKE} (for PancakeSwap) and Fig.~\ref{Revenue_AMOUNT_QuickSwap} (for QuickSwap) refer solely to arbitrage over one of the chains and show the number of arbitrages and the total revenue over time. 
+In Fig.~\ref{Revenue_AMOUNT_PANCAKE} on December 19, there is a spike in revenues. This is due to a discrepancy involving $GOTCHI_P$. The spike with revenue of around 1,000 USD on December 22 is due to a discrepancy involving $ATP_P$ and the one with revenue of around 2,000 USD on December 26 is due to a discrepancy involving $JTS_P$. After December 30, the revenue stabilizes around 500 USD mainly due to a discrepancy involving $FLD_P$. 
+
+\begin{figure*}[t!]
+       \centering
+      \subfigure[Number of arbitrages by date in QuickSwap] {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          %xticklabel={\day.\month},
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel=Date, % Set the labels
+          ylabel=Number of arbitrages,
+          %x unit=\si{sec}, % Set the respective units
+          %y unit=\si{\ampere},
+          legend style={at={(0.5,1)},anchor=north,legend cell align=left},nodes={scale=0.8, transform shape},
+          legend entries={
+          0.005 $\leq$ revenue $<$ 0.035, 
+          0.035 $\leq$ revenue $<$ 0.1, 
+          revenue $\geq$ 0.1},
+          x tick label style={rotate=45,anchor=east,font=\small}, 
+          ylabel style= {font=\normalsize},
+          xlabel style= {font=\normalsize}
+        ]
+        \addplot[color=red] table[x=Time(sec),y= Number of arbitrages,col sep=comma] {Main/Graphs_CSV/QuickSwap/amountOfArbitragePerTimeStamp2NoDiff_0.005.csv};
+        \addplot[color=green] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/QuickSwap/amountOfArbitragePerTimeStamp2NoDiff_0.035.csv};
+        \addplot[color=blue] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/QuickSwap/amountOfArbitragePerTimeStamp2NoDiff_0.1.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+     %\hfill
+     %% \hspace*{1em}  % reduces horizontal space!
+     \subfigure[Total potential revenue over all arbitrages by date in QuickSwap]
+     {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          %xticklabel={\day.\month},
+          width= 1\linewidth, % Scale the plot to \linewidth
+             height=0.65*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          ymode=log,
+          ytick={0.0005,0.001,0.1,1,10},
+          yticklabels={0.0005,0.001,0.1,1,10},
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel=Date, % Set the labels
+          ylabel=Revenue (USD),
+          %x unit=\si{sec}, % Set the respective units
+          %y unit=\si{\ampere},
+          legend style={at={(0.43,1.0)},anchor=north,legend cell align=left},nodes={scale=0.63, transform shape},
+          %legend entries={revenue $\geq$ 0.1, revenue $\geq$ 0.42, revenue $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east,font=\large}, 
+          ylabel style= {font=\large},
+          xlabel style= {font=\Large}
+        ]
+        \addplot[color=red] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/QuickSwap/amountOfRevenuPerTimeStamp_0.005.csv};
+        \addplot[color=green] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/QuickSwap/amountOfRevenuPerTimeStamp_0.035.csv};
+        \addplot[color=blue] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/QuickSwap/amountOfRevenuPerTimeStamp_0.1.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+    \caption{The number and revenue of arbitrages in QuickSwap}
+        \label{Revenue_AMOUNT_QuickSwap}
+\end{figure*}
+
+
+
+\begin{figure*}[!t]
+       \centering
+      \subfigure[Number of arbitrages by date between PancakeSwap and QuickSwap] {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          %xticklabel={\day.\month},
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.63*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          grid style={dashed,gray!30}, % Set the style
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel= Date, % Set the labels
+          ylabel=Number of arbitrages,
+          %y unit=\si{\ampere},
+          legend style={at={(0.6,1.0)},anchor=north,legend cell align=left},
+          nodes={scale=0.8, transform shape},
+          legend entries={
+          0.1 $\leq$ revenue $\<$ 0.42, 
+          0.42 $\leq$ revenue $\<$ 1.9,
+          revenue $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east,font=\normalsize}, 
+          ylabel style= {font=\normalsize},
+          xlabel style= {font=\normalsize}
+        ]
+        \addplot[color=red] table[x=Time(sec),y= Number of arbitrages,col sep=comma] {Main/Graphs_CSV/exclude/amountOfArbitragePerTimeStamp2NoDiff_0.1.csv};
+        \addplot[color=green] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/exclude/amountOfArbitragePerTimeStamp2NoDiff_0.42.csv};
+        \addplot[color=blue] table[x=Time(sec),y=Number of arbitrages,col sep=comma] {Main/Graphs_CSV/exclude/amountOfArbitragePerTimeStamp2NoDiff_1.9.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+     %\hfill
+     %% \hspace*{1em}
+     \subfigure[Total potential revenue over all arbitrages by date between PancakeSwap and QuickSwap] {
+    \begin{tikzpicture}
+      \begin{axis}[
+          date coordinates in=x,
+          width= 1\linewidth, % Scale the plot to \linewidth
+              height=0.63*\axisdefaultheight, % Scale the plot to \linewidth
+          grid=major, % Display a grid
+          ymode=log,
+          %xticklabel={\day.\month},
+          ytick={0.01,0.1,1,10,100, 1000},
+          yticklabels={0.01,0.1,1,10,100, 1000},
+          grid style={dashed,gray!30}, % Set the style
+          xtick={2022-12-12,
+                 2022-12-17,
+                 2022-12-23,
+                 2022-12-28,
+                 2023-01-02,
+                 2023-01-08,
+                 2023-01-14},
+          xticklabels={December 12,
+                       December 17,
+                       December 23,
+                       December 28,
+                       January 2,
+                       January 8,
+                       January 14},
+          xlabel=Date, % Set the labels
+          ylabel=Revenue (USD),
+          legend style={at={(0.6,1.0)},anchor=north,legend cell align=left},
+          nodes={scale=0.8, transform shape},
+          legend entries={
+          0.1 $\leq$ revenue $\<$ 0.42, 
+          0.42 $\leq$ revenue $\<$ 1.9,
+          revenue $\geq$ 1.9},
+          %x unit=\si{sec}, % Set the respective units
+          %y unit=\si{\ampere},
+          %legend style={at={(0.7,0.95)},anchor=north,legend cell align=left},           nodes={scale=0.63, transform shape},
+          %legend entries={revenue $\geq$ 0.1, revenue $\geq$ 0.42, revenue $\geq$ 1.9},
+          x tick label style={rotate=45,anchor=east,font=\small}, 
+          ylabel style= {font=\small},
+          xlabel style= {font=\small}
+        ]
+        \addplot[color=red,mark= square, only marks] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/exclude/amountOfRevenuPerTimeStamp_0.1.csv};
+        \addplot[color=green,mark= triangle,only marks] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/exclude/amountOfRevenuPerTimeStamp_0.42.csv};
+        \addplot[color=blue, mark= diamond, only marks] table[x=Time(seconds),y=Profit (USDC),col sep=comma] {Main/Graphs_CSV/exclude/amountOfRevenuPerTimeStamp_1.9.csv};
+        %\legend{Plot}
+      \end{axis}
+    \end{tikzpicture}
+    }
+    \caption{The number and revenue of arbitrages between PancakeSwap and QuickSwap, which do not share pools with existing arbitrages in each DEX}
+        \label{Revenue_AMOUNT_Exclude}
+\end{figure*}
+
+
+The similarity between arbitrage opportunities within PancakeSwap and the cross-chain arbitrage is reasonable because cross-chain arbitrage often utilizes price differences that originate in each DEX. The cross-chain revenue is much higher than the revenue in QuickSwap, as shown in Fig.~\ref{Revenue_AMOUNT_QuickSwap}. This is due to QuickSwap having fewer resources and pools, as shown in Table~\ref{table_etheruem_exchanges}, and the potential revenue within is much smaller than the high-resource PancakeSwap. In Fig.~\ref{Revenue_AMOUNT_QuickSwap} until December 26, the high revenue is primarily due to discrepancy involving $KIJ_Q$. From January 9, it is primarily due to a discrepancy involving $4.0_Q$.
+
+In Fig.~\ref{Revenue_AMOUNT_CrossChain}, the revenue does not surpass the revenues in PancakeSwap at several time frames. This is mainly due to the limitation in the length of the arbitrage and the resources in QuickSwap. For example, on January 13, the revenue in PancakeSwap reaches approximately 500 USD mainly for the arbitrage  $USDT_P \rightarrow BUSD_P \rightarrow FLD_P \rightarrow USDT_P$. In cross-chain, such revenue is not reached on January 13. To reach such revenue by utilizing this arbitrage in cross-chain, we need to analyze its form. The cross-chain arbitrage has a path in QuickSwap and a path in PancakeSwap, where each path constitutes two swaps at most. Therefore, for the arbitrage to appear as cross-chain arbitrage, the path in PancakeSwap must be $BUSD_P \rightarrow FLD_P \rightarrow USDT_P$, meaning $BUSD$ and $USDT$ must be shared with QuickSwap. However, in all the pools in QuickSwap, there is only 10.57 BUSD, thus deterring the full utilization of the arbitrage. If the cross-chain arbitrage had been longer, then the arbitrage could have been fully utilized because there is not a shortage of $USDT$ and $USDC$ in QuickSwap in that timeframe, making $USDC_P \rightarrow BUSD_P \rightarrow FLD_P \rightarrow USDT_P$ possible where $USDC$ and $USDT$ are shared.
+
+Fig.~\ref{Revenue_AMOUNT_Exclude} (which is similar to Fig.~\ref{Revenue_AMOUNT_CrossChain}) shows arbitrages that do not share a pool with existing arbitrages within each DEX. This indicates a potential addition for revenue that is not utilized in each DEX separately. The revenue spans primarily between 0.1 to 10 USD, where even a value over 1,000 USD is reached. 
+
+The ability of cross-chain arbitrage to utilize price discrepancies depends on the arbitrage complexity and the resources available in each DEX. We show that it offers a way to gain profits that do not necessarily exist in each DEX separately and enhances existing ones.
+
+
+
+
+
+\subsection{Duration of arbitrages}\label{DurationArbitrages}
+We define the duration of cross-chain arbitrage as the number of consecutive blocks along which the arbitrage lasts with the same amount of revenue. This definition is reasonable because we want to measure the duration an arbitrageur can execute a cross-chain arbitrage and gain the arbitrage revenue. We denote the amount of time before a transaction is added to the blockchain as transaction time. We approximate the transaction times on BNB Chain based on \cite{bscscanGasTracker} and on Polygon based on \cite{polygonscanGasTracker}. In~\cite{bscscanGasTracker} and~\cite{polygonscanGasTracker}, time required for a transaction to be included in the blockchain is presented with three categories: standard, fast, and rapid. Each category describes the gas price compared to the transaction time, where a shorter transaction time requires a higher gas price. As discussed, the transaction fee is calculated by multiplying the gas price with the gas limit, and therefore, we can deduct the transaction fee compared to the transaction time.
+
+On the BNB Chain, transaction times typically range from 5 to 60 seconds; this correlates to 2 to 20 blocks, with a new block every 3 seconds. On Polygon, transaction times are similar, but with blocks every 2 seconds; this correlates to 2 to 30 blocks. Transaction time has a high variance and mainly depends on network traffic and gas prices. Generally, higher transaction fee can result in lower transaction time. 
+
+
+
+
+
+
+
+
+\begin{figure}[t!]
+    \begin{tikzpicture}
+\centering
+\begin{axis}[
+    ybar, %enlargelimits=0.05,
+    ymode=log,
+        height=0.7*\axisdefaultheight, % Scale the plot to \linewidth
+    width= 1\linewidth,
+    %xmin=-0.4, xmax=11.4,
+    %bar width=0.04cm,
+    %symbolic x coords={0, 10, 50},
+    %xtick={0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+    %xticklabels={500, 1000, 2000, 4000, 8000, 12000, 16000, 20000, 24000, 24000+},
+    xtick={0, 1, 2, 3, 4},
+    xticklabels={
+1-9,10-59,60-99,100-999,1000+},
+x tick label style={rotate=45, anchor=north east, inner sep=0mm},
+x label style={ below=1mm},
+    xlabel = {Number of consecutive blocks},
+    ylabel = {Number of arbitrages},
+    %ytick = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %yticklabels = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %grid = both,
+    ymajorgrids=true,
+    %width = 0.45\textwidth,
+    %height = 0.18\textwidth,
+    legend style={at={(0.76, 1.31)},anchor=north,legend cell align=left}
+]
+ 
+% Alternative evaluation
+\addplot[ybar,bar width=0.08cm,fill=blue,draw=black] plot
+%\addplot 
+coordinates {
+
+(0,1645464) %1-10
+(1,447125)%10-60
+(2,46285)%10-100
+(3,30551)%100-1000
+(4,184)%1000
+
+};
+
+\addplot[ybar,bar width=0.08cm,fill=green,draw=black] plot
+%\addplot 
+coordinates {
+(0,434587) %1-10
+(1,116505)%10-60
+(2,10706)%10-100
+(3,5751)%100-1000
+(4,16)%1000
+};
+
+
+\addplot[ybar,bar width=0.08cm,fill=red,draw=black] plot
+%\addplot 
+coordinates {
+(0,483986) %1-10
+(1,104516)%10-60
+(2,14127)%10-100
+(3,10532)%100-1000
+(4,15)%1000
+};
+
+
+\addplot[ybar,bar width=0.08cm,fill=yellow,draw=black] plot
+%\addplot 
+coordinates {
+(0,67) %1-10
+(1,14)%10-60
+(2,0)%10-100
+(3,0)%100-1000
+(4,0)%1000
+};
+
+\addplot[ybar,bar width=0.08cm,fill=gray,draw=black] plot
+%\addplot 
+coordinates {
+(0,259) %1-10
+(1,0)%10-60
+(2,0)%10-100
+(3,0)%100-1000
+(4,0)%1000
+};
+
+\legend{
+     0.1 $\leq$ revenue $<$ 0.42 , 
+     0.42 $\leq$ revenue $<$ 1.9,
+     1.9 $\leq$ revenue $<$ 100,
+     100 $\leq$ revenue $<$ 1000,
+     revenue $\geq$ 1000,
+}
+
+  \end{axis}
+\end{tikzpicture}
+    \caption{Distribution of arbitrage duration (in units of consecutive blocks) as a function of its revenue 
+    between PancakeSwap and QuickSwap}
+ \label{Liveness_CrossChain_Total}
+\end{figure}
+
+\begin{figure}[t!]
+    \begin{tikzpicture}
+\centering
+\begin{axis}[
+    ybar, %enlargelimits=0.05,
+        height=0.6*\axisdefaultheight, % Scale the plot to \linewidth
+    width= 1\linewidth,
+    %ymin = 0, ymax = 40,
+    %xmin=-0.4, xmax=11.4,
+    %bar width=0.04cm,
+    %symbolic x coords={0, 10, 50},
+    %xtick={0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+    %xticklabels={500, 1000, 2000, 4000, 8000, 12000, 16000, 20000, 24000, 24000+},
+    xtick={0,1,2,3,4},
+    xticklabels={
+0.1-0.419,
+0.42-1.89,
+1.9-99.9, 
+100-999.9,
+1000+},
+x tick label style={rotate=45, anchor=north east, inner sep=0mm},
+x label style={ below=1mm},
+    xlabel = {Revenue (USD)},
+    ylabel = {Mean duration (blocks)},
+    %ytick = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %yticklabels = {1, 4, 16, 64, 256, 1024, 4096}, 
+    %grid = both,
+    ymajorgrids=true,
+    %width = 0.45\textwidth,
+    %height = 0.18\textwidth,
+    legend style={at={(0.7, 1)},anchor=north,legend cell align=left}
+]
+ 
+% Alternative evaluation
+\addplot[ybar,bar width=0.18cm,fill=blue,draw=black] plot
+%\addplot 
+coordinates {
+(0,11.34)%0.1-0.3
+(1,11.50)%0.3-1.1
+(2,10.10)%1.1-100
+(3,5.09)%100-1000
+(4,2.14)%1000
+};
+
+
+
+  \end{axis}
+\end{tikzpicture}
+    \caption{Distribution of the 
+    mean arbitrage duration (in units of blocks) per revenue between PancakeSwap and QuickSwap}
+ \label{Liveness_CrossChain_AVG}
+\end{figure}
+
+In Fig.~\ref{Liveness_CrossChain_Total}, the total number of arbitrages with revenue between 0.1 to 0.419 USD is the largest in every duration group. This is due to the proximity of those arbitrages to the transaction fee, making them highly volatile to market changes on the lower end of the duration group and less likely to be exploited on the higher end. Although the average number of consecutive blocks is relatively low, 11.34 as shown in Fig.~\ref{Liveness_CrossChain_AVG}, there are 76,980 arbitrages with a duration longer than 60 blocks. 
+In 60 consecutive blocks, there are 36 polygon blocks (60\% of these blocks) and 24 BNB Chain blocks. %That is about two-thirds are Polygon and a third BNB Chain. 
+This correlates to the longest approximation of 20 blocks in BNB Chain and 30 blocks on Polygon. 
+
+Arbitrages with revenue 0.42 to 1.9 USD follow the same principles as those with revenues of 0.1 to 0.419 USD. However, as the achievable revenue tends to be higher than the transaction fee, they are more worthwhile to utilize. A higher transaction fee can be paid and still gain a profit. The arbitrages with revenue between 100 to 999 USD with average consecutive blocks of 5.09, as shown in Fig.~\ref{Liveness_CrossChain_AVG} have high revenue. Therefore, a high transaction fee can be paid to obtain a profit from arbitrages with a duration of 1-10 blocks. In summary, high revenues are associated with shorter transaction times, but this can be mitigated by paying a higher transaction fee. Moreover, there are roughly 118,127 arbitrage opportunities that span a duration of more than 60 blocks. 
+
+\section{Risk in Cross-chain Arbitrage - The Network Impact}
+\label{section_risk}
+%In this section, we present a model for the risk in implementing cross-chain arbitrage, which can be larger than the corresponding risk for arbitrage over a single chain. We also present an efficient implementation for identifying cross-chain arbitrage and explain how it can also consider the risk. 
+
+%\subsection{Model for Risk in Cross-chain Arbitrage}
+Cross-chain arbitrage allows for greater flexibility in arbitrage. However, implementing cross-chain arbitrage in multiple networks can be challenging and involves a higher risk than upon taking advantage of an arbitrage on a single blockchain network. In this section, we discuss the various aspects of the risk. In addition, we provide a simple model that can illustrate the impact of the various aspects of the risk. 
+
+\emph{(i)}    Change in Token Price  - Identifying a cross-chain arbitrage opportunity relies on precise, real-time observations of token prices across multiple decentralized exchanges and accurate estimations of associated transaction (gas) fees on each chain.   However, both token prices and gas fees are highly volatile and can fluctuate rapidly.  These changes can significantly reduce or even eliminate the potential profitability.  Moreover, there can also be changes in related fees. 
+
+
+
+\emph{(ii)}    Price Slippage (Affected by amount) - The underlying mechanism of Constant Product Market Makers (CPMMs), commonly employed by many decentralized exchanges, determines the exchange rate between a pair of tokens based on their relative quantities within the liquidity pool. This can result in exchange rates that defer based on the exchanged amount. Larger arbitrage trades, therefore, face diminishing returns per unit. 
+    
+
+
+\emph{(iii)} Limited Liquidity - Implementing the  arbitrage relies on the availability of  liquidity to perform the sequence of token swaps. A sudden change in the liquidity of one of the token in some exchange can  limit the permissible size  of a particular swap in the sequence. This can lead to partial execution or unfavorable pricing, directly constraining the potential overall profit from the entire arbitrage operation. 
+    
+\emph{(iv)} Competition and Front-running - 
+    Arbitrage opportunities are  often simultaneously identified by numerous participants, including sophisticated automated trading bots and other experienced users. 
+In such cases, there can be a race among transactions for being those to benefit from the arbitrage.
+%
+%\end{itemize}
+
+\emph{(v)} Non-atomicity -  Exploiting a cross-chain arbitrage opportunity necessitates at least two distinct transactions, each executed on a separate participating blockchain.   This eliminates the option to implement the transactions jointly in an all-or-nothing manner. Consequently, there is a substantial risk that only a subset of the required transactions will be successfully executed (e.g., a swap on one chain completes, but the corresponding swap on another chain fails). In such cases, the implementation would not obtain the expected gain and can result in a loss.    
+
+\emph{(vi)} Bridge Risk -  Implementing 
+a cross-chain arbitrage can rely on  transfer of assets between different chains through  blockchain bridges.  These bridges introduce additional  technical and security risks with potential and can suffer from potential exploits and unexpected delays. Indeed, revenue from cross-chain arbitrage can be obtained even without such transfer upon available liquidity. As in many arbitrage opportunities, the relative value is small, high liquidity is often required and relies on short time loans such as flash loans. In such cases, enjoying cross-chain arbitrage requires taking one loan with such bridge transfer or alternatively taking two loans, one over each chain that each of them is returned in a token different from the token in which the loan was taken. 
+For instance, Uniswap V2~\cite{uniswapv2} allows a loan to be returned by an alternative token that constitutes a pool with the original token in which the loan was taken but  this can imply additional fees. 
+
+The cumulative impact of several of these factors, particularly non-atomicity, limited liquidity, price slippage, and price/gas fee volatility, intensifies significantly with the length (i.e., the number of swaps) of the cross-chain arbitrage sequence. This compounding effect progressively increases the complexity and overall risk, making it substantially harder to successfully realize longer, multi-hop arbitrage opportunities.
+
+While the first four risk aspects (i)-(iv) also appear in arbitrage on a single chain, they can be enhanced for cross-chain arbitrage. The last two aspects (v)-(vi) are additional risks for the cross-chain arbitrage.  Table~\ref{table:notations} summarizes the main notations of this analysis.
+
+
+
+Let $G_{expected}$ be the expected revenue from a cross-chain arbitrage while excluding from the revenue the expected fees, as analyzed along this paper. Although the risk has multiple dimensions, we aim to quantify the risk in monetary terms as a decaying factor  $R$ for the expected revenue. Thus, when considering the risk, the potential net expected revenue is $(1-R) \cdot G_{expected}$. While often $R < 1$, in some extreme scenarios, $R$ can potentially satisfy $R > 1$, leading to a negative expected revenue. There can be some probability $p_e > 0$, that the transactions with a sequence of swaps would not be implemented successfully for reasons such as network congestion.  The calculation of expected revenue assumes that the transaction (or the first in a sequence when two transactions are required) has been successfully implemented.   
+
+We aim to express $R$ as the sum of two components $R = R_{C} + R_{CC}$ where $R_{C}$ is the risk implied for arbitrage over a single chain (e.g., expressing aspects (i)-(iv)) and $R_{CC}$ is the additional implied risk for the cross-chain arbitrage (for aspects (v)-(vi) along with potential exacerbation among aspects  (i)-(iv)). 
+
+\begin{table}[t!]
+\centering
+\caption{Summary of main notations for the risk analysis}
+%\resizebox{0.82 \columnwidth}{!}{
+\begin{tabular}{|cl|}  
+\hline
+Symbol & Meaning \\ 
+\hline 
+$R, R_C, R_{CC}$ & Risk (total, initial, overhead for cross-chain)\\
+%$G_{expected}$ & Expected revenue from the arbitrage\\
+$K, K_1, K_2$ & Number of swaps (total, in the first, second chains)\\
+$T, T_2$ & Implementation time of the first, second transactions \\
+$\sigma$ & Volatility value of a pool\\
+$\tau$ & Competition risk per time unit \\
+$ֿ\lambda_1, ֿ\lambda_2, \ldots $ & Weights for the risk factors \\ 
+$p_e$ & Probability for unsuccessful implementation of a transaction \\
+\hline
+\end{tabular}
+%}
+\label{table:notations}
+\end{table} 
+
+\emph{The initial risk $R_C$.} Consider a cyclic cross-chain arbitrage with $K$ swaps in the two chains. The risk of changes in token prices can be expressed based on the volatility of exchange rates in the corresponding pools over the chains. If the volatility is similar among pools, we expect the risk to be linear with $K$, such that a higher number of required swaps involves a higher risk.  For variable volatility, sequences with pools of lower volatility can be prioritized even with more swaps. For an expected time $T$ to implement the arbitrage, the risk for price changes is given as $T \cdot \sum_{k=1}^{K} \sigma_k$, where $\sigma_k$ is the volatility value in some pool. 
+
+Price slippage and potential liquidity limitation are expressed jointly as they are affected by the volume of trade as part of the value of the liquidity in the pools. We refer to the implied risk as $\sum_{k=1}^{K} f_k(V) $ where $V$ is an estimate of the volume traded which can change slightly along the sequence of swaps. Note that the price slippage and potential liquidity limitation can  differ among pools and are affected by the updated balance of each pool.   
+The risk for competition is affected by the amount of network activity and also increases with the time to implement the arbitrage $T \cdot \tau$. %With some additional probability $p_e$, the sequence of swaps would also not be implemented for other reasons, such as network congestion. 
+
+We weight the importance of the factors with weights $ֿ\lambda_1, ֿ\lambda_2, \ldots $ which can change under various scenarios. Jointly, we view  $R_{C}$ as a weighted sum of the three components
+\begin{align}
+R_{C} &= ֿ\lambda_1 \cdot T \cdot \sum_{k=1}^{K} \sigma_k + ֿ\lambda_2 \cdot \sum_{k=1}^{K} f_k(V) + ֿ\lambda_3 \cdot T \cdot \tau \nonumber \\
+&= \sum_{k=1}^{K} \Big( ֿ\lambda_1 \cdot T \cdot \sigma_k +  ֿ\lambda_2 \cdot f_k(V) \Big) + ֿ\lambda_3 \cdot T \cdot \tau.  \nonumber 
+\end{align} 
+\emph{The  risk overhead $R_{CC}$.} Assume that the number of swaps $K$ in the sequence is composed of $K_1, K_2$ swaps in the first and the second chain such that $K = K_1 + K_2$. As implementing the cross-chain arbitrage occurs through non-atomic transactions in the two chains, assume the transactions are issued one after another, so the second transaction is issued only in case the first transaction is implemented successfully. The transactions have times $T_1=T$ and $T_2 \ge T$. 
+The risk overhead has two components: First, it can increase the aspects in $R_C$ following the additional time for the second transaction. The contribution to the risk is 
+\begin{align}
+&ֿ\lambda_1 \cdot T \cdot \sum_{k=1}^{K_1} \sigma_k + ֿ\lambda_2 \cdot \sum_{k=1}^{K_1} f_k(V) + ֿ\lambda_3 \cdot T \cdot \tau \nonumber \\
++&ֿ\lambda_1 \cdot T_2 \cdot \sum_{k=K_1+1}^{K_1+K_2} \sigma_k + ֿ\lambda_2 \cdot \sum_{k=K_1+1}^{K_1+K_2} f_k(V) + ֿ\lambda_3 \cdot T_2 \cdot \tau \nonumber \\
+&= R_{C} + \lambda_1 \cdot (T_2 - T)\cdot \sum_{k=K_1+1}^{K_1+K_2} \sigma_k + ֿ ֿ\lambda_3 \cdot T_2 \cdot \tau. \nonumber
+\end{align} 
+In addition, with non-atomicity, even though we focus on the case of a successfully implemented first transaction, the second transaction might not be implemented successfully. While clearly 
+the revenue is not achieved then, it can also lead to some potential loss. We assume the loss in that case has the same absolute value as $G_{expected}$. This happens with probability $p_e$. This adds to the risk a value of $2 \cdot p_e$ expressing the loss of potential gain and the expected additional loss. Overall, we obtain for the cross-chain arbitrage risk overhead  $R_{CC}$ satisfying
+\begin{align}
+    R_{CC} = \lambda_1 \cdot (T_2 - T)\cdot \sum_{k=K_1+1}^{K_1+K_2} \sigma_k + ֿ ֿ\lambda_3 \cdot T_2 \cdot \tau + 2 \cdot p_e. \nonumber 
+\end{align} 
+As the bridge risk can be avoided under certain scenarios, we do not include it in the overall risk estimation. 
+
+So the  accumulated risk  $R = R_C + R_{CC}$  is given as the sum of the initial risk (as for an arbitrage over one chain) and the risk overhead and equals
+\begin{align}
+R = R_C + &R_{CC}  \nonumber \\
+   = R_C  +&\lambda_1 \cdot (T_2 - T)\cdot \sum_{k=K_1+1}^{K_1+K_2} \sigma_k + ֿ ֿ\lambda_3 \cdot T_2 \cdot \tau + 2 \cdot p_e \nonumber \\
+=\sum_{k=1}^{K_1+K_2} &\Big( ֿ\lambda_1 \cdot T \cdot \sigma_k +  ֿ\lambda_2 \cdot f_k(V) \Big) + ֿ\lambda_3 \cdot T \cdot \tau   \nonumber \\
+     &+\lambda_1 \cdot (T_2 - T)\cdot \sum_{k=K_1+1}^{K_1+K_2} \sigma_k + ֿ ֿ\lambda_3 \cdot T_2 \cdot \tau + 2 \cdot p_e. \nonumber 
+\end{align}
+
+%both sequences have to be implemented. The gain $G_{expected}$ is both are successful with probability $(1-p_e)^2$ and there is no gain if none is implemented with probability $p_e^2$. In case one is implemented, with probability $2 \cdot p_e \cdot (1-p_e)$, not only that the revenue is not obtained but there can also be loss,  such as of a similar value absolute value as $G_{expected}$. Such a loss eliminates in expectation the value by 
+
+
+
+
+Based on this analysis, several key observations regarding the potential risk can be derived: 
+
+\emph{(i)} In case the risk overhead is large and in particular when the probability of unsuccessful implementation is high, the cross-chain risk can mitigate, on expectation,  the potentially increased revenue of the cross-chain arbitrage compared to the revenue of the arbitrage over a single chain. 
+
+\emph{(ii)} In the risk of the cross-chain arbitrage, it matters
+which of the two transactions is executed first. As the contribution of the second transaction is weighted for a longer time, to reduce the risk, it is better to implement first the transaction among the two that has higher volatility values of pools in the swaps and higher potential risk for competition. 
+
+\begin{figure}[t!]
+\centering
+\subfigure[Sequential execution \label{fig:aggregated_a}
+]{ 	
+\begin{tikzpicture}[thick,scale=0.60, every node/.style={transform shape}]
+    \coordinate (A1_start) at (0,0);
+        \node[] at (0,0.25) {$tx_1$};
+    \coordinate (A1_end) at (0,-1);
+    \coordinate (A2_start) at (2.75,-1); 
+    \node[] at (2.75,-0.75) {$tx_2$};
+    \coordinate (A2_end) at (2.75,-2.5); 
+    \draw[-stealth, thick] (A1_start) -- (A1_end);
+    \draw [decorate, decoration = {brace, mirror}, color=blue] (-0.5,0) --  (-0.5,-1);
+    \node[] at (-1.05,-0.5) {$T$};
+    \draw [decorate, decoration = {brace, mirror}, color=blue] (2.25,0) --  (2.25,-2.5);
+    \node[] at (1.7,-1.25) {$T_2$};
+    \draw[-stealth, dotted] (-1.5,0) -- (-1.5,-2.5);
+    \node[] at (-1.5,-2.75) {time};
+    \draw[-stealth, thick] (A2_start) -- (A2_end);
+
+\end{tikzpicture}
+    }
+\qquad 
+\subfigure[Simultaneous execution. \label{fig:aggregated_b}
+]{	\begin{tikzpicture}[thick,scale=0.60, every node/.style={transform shape}]
+    \coordinate (A1_start) at (0,0);
+    \node[] at (0,0.25) {$tx_1$};
+    \coordinate (A1_end) at (0,-1);
+    \coordinate (A2_start) at (2.75,-0); 
+    \node[] at (2.75,0.25) {$tx_2$};
+    \coordinate (A2_end) at (2.75,-1.5); 
+    \draw[-stealth, thick] (A1_start) -- (A1_end);
+    \draw [decorate, decoration = {brace, mirror}, color=blue] (-0.5,0) --  (-0.5,-1);
+    \node[] at (-0.85,-0.5) {$T$};
+    \draw [decorate, decoration = {brace, mirror}, color=blue] (2.25,-0) --  (2.25,-1.5);
+    \node[] at (1.55,-0.75) {$T_2-T$};
+    \draw[-stealth, dotted] (-1.5,0) -- (-1.5,-2.5);
+    \node[] at (-1.5,-2.75) {time};
+    \draw[-stealth, thick] (A2_start) -- (A2_end);
+\end{tikzpicture}
+}
+\caption{Implementation of the two transactions $tx_1, tx_2$: (a) Sequential - A second transaction is executed upon a successful completion of the first transaction; (b) Simultaneous - The two transactions are executed simultaneously. We focus on the sequential implementation as it reduces the probability that only one transaction is executed successfully.}
+\label{fig:sequencial_vs_parallel}
+\end{figure}
+
+\emph{(iii)} Similarly, the risk overhead is affected by the probability of unsuccessful implementation of the second transaction. In case the probabilities differ between the two chains, they should also be considered when selecting the order. 
+
+In our analysis, we assumed that in the implementation of the two transactions, the second transaction is issued only after a successful execution of the first transaction. This implies a potentially longer execution time $T_2$ for the second transaction. In an alternative implementation, both transactions are issued simultaneously. Implementations are illustrated in Fig.~\ref{fig:sequencial_vs_parallel}. 
+
+In the simultaneous execution, we expect the second transaction to execute in a shorter time than in the original implementation. The second transaction can even be executed before the first transaction. This can reduce the risk by reducing the contribution of those factors impacted by $T_2$. However, such implementation adds another risk: The risk that the second transaction will be executed while the first transaction is not. For high values of pool volatilities and very low values of $p_e$, such an implementation can be superior.  
+
+
+
+
+\section{Conclusions And Further research} \label{ConclusionsAndFurtherResearch1}
+The blockchain ecosystem is evolving to contain multiple networks. Multiple DEXs are being developed across these networks, leading to high availability of  assets across different chains. This development offers diverse trading methods and paves the way for new arbitrage opportunities. 
+
+By an experimental study, we show that cross-chain arbitrage potentially provides opportunities for arbitrageurs to utilize and gain profits that do not necessarily exist in each DEX separately. Properties of DEXs, the arbitrage complexity, and the network  state play a critical role in establishing cross-chain arbitrage. As far as we know, we are the first to show an empirical analysis of cross-chain arbitrage opportunities in terms of quantity and revenue. 
+
+We also describe a network model for risk in the execution of cross-chain arbitrage based on the interaction between two networks. The model includes key factors which are unique for cross-chain arbitrage such as non-atomicity and bridge risk which adds to enhanced factors which appear also for one chain like changes in token price, price slippage, limited liquidity and competition. 
+
+We lay the foundations for further research on cross-chain arbitrages. %to better understand and utilize them. 
+Open questions for further research are:
+\begin{itemize}
+ \item {How to change the interaction between two networks to reduce arbitrage?}
+%  \item {Is there a correlation between the properties of DEXs and the amount and revenue that can be established from cross-chain arbitrages?}
+  \item {How can we investigate cross-chain arbitrages in DEXs that are not CPMMs?}
+ % \item {To what extent can we minimize the risks associated with cross-chain arbitrage?}
+  \item {Can we further research or find different methods to extract value between different chains?}
+\end{itemize}
+
+
+
+% \begin{figure}[t!]
+%        \centering 
+%     \begin{tikzpicture}
+%       \begin{axis}[
+%           xmode=log,
+%           %ymode=log,
+%           width= 1\linewidth, % Scale the plot to \linewidth
+%           height= 1\linewidth, % Scale the plot to \linewidth
+%           grid=major, % Display a grid
+%           grid style={dashed,gray!30}, % Set the style
+%           xlabel={Number of consecutive blocks},
+%           ylabel={Percentage (\%)},
+%           %x unit=\si{sec}, % Set the respective units
+%           %y unit=\si{\ampere},
+%           legend style={at={(0.5,1.4)},anchor=north,legend cell align=left},nodes={scale=0.63, transform shape},
+%           %legend entries={profit $\geq$ 0.1, profit $\geq$ 0.42, profit $\geq$ 1},
+%           x tick label style={rotate=45,anchor=east}, % Display labels 
+%           xtick={1,10,100,1000,10000,100000},
+%           xticklabels={1,10,100,1000,10000,100000},
+%           %ytick={0,1,5,10,20,30},
+%           %yticklabels={0,1,5,10,20,30},
+%            legend style={at={(0.2,0.8)},anchor=north,legend cell align=left},
+%           legend entries={revenue $\geq$ 0.1, revenue $\geq$ 0.42, revenue $\geq$ 1},
+%         ]
+%         \addplot[only marks,mark= square,color=red] table[x=x,y= y,col sep=comma] {Main/Liveness2/CrossChain/liveness_0.1.csv};
+%         \addplot[only marks,mark= diamond,color=green] table[x=x,y= y,col sep=comma] {Main/Liveness2/CrossChain/liveness_0.42.csv};
+%         \addplot[only marks,mark= triangle,color=blue] table[x=x,y= y,col sep=comma] {Main/Liveness2/CrossChain/liveness_1.csv};
+%         %\legend{Plot}
+%       \end{axis}
+%     \end{tikzpicture}
+% \end{figure}
+
+
+
+% \usepgfplotslibrary{statistics}
+% \subsubsection{PancakeSwap}
+% %Liveness
+% \begin{figure}[h!]
+%   \begin{center}
+%     \begin{tikzpicture}
+%     \begin{axis}[
+%         table/col sep=comma,
+%         %width=\textwidth,
+%         axis x line=bottom,
+%         axis y line=left,
+%         ylabel={Percentage (\%)},
+%         xlabel={Number of consecutive blocks},
+%         ybar interval,
+%         xtick=data,
+%         xticklabels from table={Main/Liveness/QuickSwap/liveness_0.1.csv}{x},
+%         x tick label style={rotate=45, anchor=east},
+%     ]
+%     \addplot [fill=teal] table [
+%         x expr=\coordinDEX,
+%         y=y,
+%         col sep=comma,
+%         header=true,  % Set this to true if the first row contains column names
+%     ] {Main/Graphs_CSV/CrossChain/liveness_0.1.csv};
+%     \end{axis}
+%     \label{Liveness_0.1}
+%     \end{tikzpicture}
+%     \caption{The percent of the arbitrage with revenue bigger than 0.1 USDC per the number of consecutive blocks they exist}
+%   \end{center}
+% \end{figure}
+
+
+
+%\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{arbitrage_bib.bib}
+
+% \begin{figure}
+%     \centering
+%     \begin{tikzpicture}
+% \centering
+% \begin{axis}[
+%     ybar, %enlargelimits=0.05,
+%     height=7cm, width=7cm,
+%     ymin = 0, ymax = 40,
+%     xmin=0.1, xmax=20,
+%     bar width=0.1cm,
+%     %symbolic x coords={0, 10, 50},
+%     xtick={1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20},
+%     xlabel = {x label title},
+%     ylabel = {\#y label title},
+%     grid = both,
+%     width = 0.43\textwidth,
+%     height = 0.18\textwidth,
+%     legend style={at={(0.77, 0.9)},anchor=north,legend cell align=left}
+% ]
+ 
+% % Alternative evaluation
+% \addplot coordinates {
+% (1, 3.0)
+%  (2, 19.0)
+%  (3, 16.0)
+%  (4, 25.0)
+%  (5, 16.0)
+%  (6, 34.0)
+%  (7, 17.0)
+%  (8, 10.0)
+%  (9, 7.0)
+%  (10, 3.0)
+%  (11, 3.0)
+%  (12, 7.0)
+%  (13, 1.0)
+%  (14, 0.0)
+%  (15, 0.0)
+%  (16, 0.0)
+%  (17, 0.0)
+%  (18, 1.0)
+%  (19, 0.0)
+%  (20, 0.0)
+% };
+
+% % Normal Evaluation
+% \addplot coordinates {
+% (1, 7)
+% (2, 69)
+% (3, 39)
+% (4, 30)
+% (5, 9)
+% (6, 7)
+% (7, 1)
+% (8, 0)
+% (9, 0)
+% (10, 0)
+% (11, 0)
+% (12, 0)
+% (13, 0)
+% (14, 0)
+% (15, 0)
+% (16, 0)
+% (17, 0)
+% (18, 0)
+% (19, 0)
+% (20, 0)
+% };
+
+
+% \legend{
+%     data a,
+%     data b
+% }
+ 
+%   \end{axis}
+% \end{tikzpicture}
+%     \caption{A}
+%     \label{fig:movements_cnt_per_intersection}
+% \end{figure}
+
+% \begin{figure}
+%     \centering
+%     \begin{tikzpicture}
+% \centering
+% \begin{axis}[
+%     ybar, %enlargelimits=0.05,
+%     height=7cm, width=7cm,
+%     ymin = 0, ymax = 60,
+%     xmin=-0.2, xmax=8.2,
+%     bar width=0.1cm,
+%     %symbolic x coords={0, 10, 50},
+%     %xtick={0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+%     %xticklabels={500, 1000, 2000, 4000, 8000, 12000, 16000, 20000, 24000, 24000+},
+%     xtick={0, 1, 2, 3, 4, 5, 6, 7, 8},
+%     xticklabels={
+% $\le 1$, 1-2, 2-4, 4-6, 6-8, 8-12, 12-16, 16-20, 20-24},
+% x tick label style={rotate=45, anchor=north east, inner sep=0mm},
+% x label style={ below=4mm},
+%     xlabel = {x data ($\times 10^3$)},
+%     ylabel = {\# y data},
+%     ytick={0, 5, 10, 20, 30, 40, 50, 60},
+%     grid = both,
+%     width = 0.43\textwidth,
+%     height = 0.18\textwidth,
+%     legend style={at={(0.77, 0.9)},anchor=north,legend cell align=left}
+% ]
+ 
+% % Alternative evaluation
+% \addplot[ybar,bar width=0.2cm,fill=blue,draw=black] plot
+% %\addplot 
+% coordinates {
+% (0, 4)
+% (1, 4)
+% (2, 20)
+% (3, 10)
+% (4, 30)
+% (5, 20)
+% (6, 6)
+% (7, 0)
+% (8, 1)
+% };
+%   \end{axis}
+% \end{tikzpicture}
+%     \caption{Distribution B.}
+%     \label{fig:samples_cnt_per_intersection}
+% \end{figure}
+
+
+
+
+
+
+\end{document}

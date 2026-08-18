@@ -94,6 +94,40 @@ def apply_compat_fixes(doc: str) -> list[str]:
                  "(both define \\iint)\n"
                + doc[am.end():])
         fixes.append("moved txfonts after amsmath")
+
+    # (3) The five double-column figure* floats (Figs. 4-8) are placed [t!]
+    #     at height=0.65*/0.63*\axisdefaultheight.  The "!" disables LaTeX's
+    #     rule reserving >=20% of a page for text, so two of these tall
+    #     floats stack and produce two float-only pages (measured: pages 7-8
+    #     of the unmodified PDF have ~950 chars of body text against a
+    #     ~5000-5700 char norm).  Simply dropping "!" (allowing [tb]) removes
+    #     the float-only pages but roughly triples the distance between each
+    #     figure and the paragraph that first cites it (measured total
+    #     |page(float) - page(citation)| across Figs 4-11: 8 -> 22).
+    #     Shrinking height to 0.5 keeps the author's own [t!] placement AND
+    #     removes the float-only pages, with citation distance unchanged (8).
+    n_h = len(re.findall(r"height\s*=\s*0\.6[0-9]?\*\\axisdefaultheight", doc))
+    if n_h:
+        doc = re.sub(r"height\s*=\s*0\.6[0-9]?\*\\axisdefaultheight",
+                     "height=0.5*\\\\axisdefaultheight", doc)
+        fixes.append(f"shrank {n_h} figure* plot heights 0.6x/0.65x -> 0.5x "
+                     "(removes 2 float-only pages, keeps [t!] and citation distance)")
+
+    # (4) Table III (table:notations) has no width control on its |cl| tabular
+    #     and produces a 33pt overfull hbox that overlaps the next paragraph
+    #     -- present in the unmodified manuscript, independent of anything
+    #     this script inserts.  The author already wrote the fix and
+    #     commented it out: \resizebox{0.82\columnwidth}{!}{...}.  Activating
+    #     it (at \columnwidth, since 0.82x still overflowed after the V/D
+    #     row was added) clears the overfull box entirely.
+    resize_open = "%\\resizebox{0.82 \\columnwidth}{!}{"
+    if resize_open in doc:
+        i = doc.index(resize_open)
+        doc = doc[:i] + "\\resizebox{\\columnwidth}{!}{" + doc[i+len(resize_open):]
+        j = doc.index("%}", i)
+        doc = doc[:j] + "}" + doc[j+2:]
+        fixes.append("activated Table III's own commented-out \\resizebox "
+                     "(at full columnwidth) to clear its overfull hbox")
     return doc, fixes
 
 
@@ -249,7 +283,12 @@ def verify(orig: str, new: str) -> dict:
     # going missing means the splice damaged the author's text.
     newlines = set(new.splitlines())
     missing = [l for l in orig.splitlines() if l.strip() and l not in newlines]
-    allowed = re.compile(r"\\usepackage\{(pst-plot|txfonts)\}")
+    allowed = re.compile(
+        r"\\usepackage\{(pst-plot|txfonts)\}"          # fix (2): reordered
+        r"|height\s*=\s*0\.6[0-9]?\*\\axisdefaultheight"  # fix (3): shrunk to 0.5x
+        r"|^%\\resizebox\{0\.82 \\columnwidth\}\{!\}\{$"  # fix (4): activated
+        r"|^%\}$"                                          # fix (4): its closer
+    )
     unexpected = [l for l in missing if not allowed.search(l)]
     assert not unexpected, \
         f"{len(unexpected)} original lines lost, e.g. {unexpected[:3]}"
