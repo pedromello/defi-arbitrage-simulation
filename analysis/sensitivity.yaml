@@ -1,0 +1,93 @@
+# Sensitivity study of the published risk metric R (TNSM Section VI).
+#
+# Every constant is tagged [measured] (traceable to the paper's data) or
+# [assumed] (a modelling choice with no measurement behind it).  Scenario
+# RANKINGS are generally robust to the assumed values; ABSOLUTE numbers are
+# not.  Any claim quoting an absolute value must say so.
+#
+# Pinned to repo commit 243eb5d35e27a4973b3a20e9fbdf7a5e27766883.
+
+study:
+  name: "risk-metric-sensitivity"
+  pinned_commit: "243eb5d35e27a4973b3a20e9fbdf7a5e27766883"
+  seed: 20260815          # master seed; every sub-analysis derives from it
+  n_trials: 200000        # Monte Carlo trials per parameter point
+  G_expected: 100.0       # [assumed] USD gross revenue; a scale, not a measurement
+  gas_usd: 0.36           # [measured] paper's average PancakeSwap transaction fee
+  # Bridge parameters. The simulator's price drift is zero-mean, so the paper's
+  # literal 1 - E[PnL]/G metric cannot see the volatility terms at all; the
+  # study reports three bridges side by side and never relies on one alone.
+  risk_adj_k: 1.0         # [assumed] dispersion charged at k standard deviations
+  cvar_q: 0.05            # [assumed] tail fraction for the CVaR bridge
+
+# Baseline mirrors xchain_risk/config.yaml so the study starts where the paper does.
+baseline:
+  K1: 2                   # [measured] paper's cross-chain baseline: 2 swaps per chain
+  K2: 2                   # [measured]
+  T: 11.34                # [measured] mean arbitrage duration, blocks
+  T2: 22.68               # [assumed]  T2 = 2T; the paper only requires T2 >= T
+  sigma: 0.003            # [assumed]  per-pool volatility over one block
+  depth_ratio: 0.01       # [assumed]  trade size as a fraction of pool liquidity (V/L)
+  tau: 0.002              # [assumed]  competition hazard per block
+  p_e: 0.05               # [assumed]  per-transaction failure probability
+  l1: 1.0                 # [assumed]  lambda_1, drift weight    - unfitted, = 1 in the paper
+  l2: 1.0                 # [assumed]  lambda_2, slippage weight - unfitted
+  l3: 1.0                 # [assumed]  lambda_3, competition weight - unfitted
+  vol_time_exp: 1.0       # paper's linear-in-T drift form (0.5 = diffusive alternative)
+
+# Global sensitivity box.  Physical bounds follow the paper's measured ranges
+# where they exist; the lambda bounds span a plausible calibration range.
+box:
+  T:           [5.67,  17.0]    # [measured] 0.5x - 1.5x the mean duration
+  T2_over_T:   [1.0,    4.0]    # [measured] paper reports arbitrages out to 60+ blocks
+  sigma1:      [0.0008, 0.012]  # [assumed]  stable pools to volatile alt pairs
+  sigma2:      [0.0008, 0.012]  # [assumed]
+  depth_ratio: [0.0,    0.08]   # [assumed]  negligible to 8% of pool depth
+  tau:         [0.0,    0.010]  # [assumed]  uncontested to heavily contested
+  p_e:         [0.0,    0.100]  # [assumed]  reliable to congested
+  l1:          [0.5,    2.0]    # [assumed]  calibration range for the drift weight
+  l2:          [0.5,    2.0]    # [assumed]  calibration range for the slippage weight
+  l3:          [0.5,    2.0]    # [assumed]  calibration range for the competition weight
+
+# Box-robustness re-runs: does the ranking survive a different box?
+box_variants:
+  narrow: 0.5             # shrink every range to 50% about its midpoint
+  wide:   1.5             # widen every range to 150% about its midpoint
+
+sobol:
+  n_base: 4096            # Saltelli base samples -> n_base * (2D + 2) model evals
+  calc_second_order: false
+
+# Term-refinement candidates.  Each names one published term and the
+# simulator-measured counterpart it is replaced by, leaving all other terms
+# exactly as published.
+refinements:
+  drift_diffusive:
+    term: "price_C + price_CC"
+    override: {vol_time_exp: 0.5}
+    rationale: "sqrt(T) scaling instead of linear T"
+  competition_exact:
+    term: "competition_C"
+    kind: "saturating"
+    rationale: "1 - exp(-tau*T) instead of tau*T"
+  atomicity_single:
+    term: "atomicity_CC"
+    kind: "single_pe"
+    rationale: "charge p_e once rather than 2*p_e"
+
+convergence:
+  trial_counts: [5000, 20000, 50000, 100000, 200000, 400000]
+  n_seeds: 8              # independent seeds for stability of the ranking
+
+lambda_fit:
+  n_points: 240           # parameter draws used to fit the weights
+  n_boot: 400             # bootstrap resamples for the confidence intervals
+  bounds: [0.0, 5.0]      # each lambda constrained non-negative and bounded
+
+# Equivalence with the original main-branch implementation.
+main_equivalence:
+  points:
+    - {T: 3.0,   dT: 2.0,   sigma: 0.005, tau: 0.001, p_e: 0.02}
+    - {T: 11.34, dT: 11.34, sigma: 0.003, tau: 0.002, p_e: 0.05}
+    - {T: 1.0,   dT: 0.0,   sigma: 0.010, tau: 0.000, p_e: 0.00}
+    - {T: 17.0,  dT: 43.0,  sigma: 0.012, tau: 0.010, p_e: 0.10}

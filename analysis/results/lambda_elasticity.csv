@@ -1,0 +1,5 @@
+weight,symbol,terms_weighted,group_value,elasticity_of_R,numeric_dR_dlambda,analytic_dR_dlambda,identity_holds
+lambda_1 (price drift),l1,price_C + price_CC,0.20412000000000002,0.49572089748620757,0.2041199999580634,0.20412000000000002,True
+(unweighted),-,atomicity_CC,0.1,0.24285758254272366,,,True
+lambda_3 (competition),l3,competition_C + competition_CC,0.06803999999999999,0.16524029916206914,0.06803999996751742,0.06803999999999999,True
+lambda_2 (slippage),l2,slippage_C,0.03960396039603964,0.09618122080899955,0.03960396033342306,0.03960396039603964,True

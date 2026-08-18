@@ -1,0 +1,7 @@
+term,latex,value,share_of_R,group,cumulative_share
+price_C,$\lambda_1 T \sum \sigma_k$,0.13608,0.33048059832413834,R_C,0.33048059832413834
+atomicity_CC,$2 p_e$,0.1,0.24285758254272366,R_CC,0.5733381808668621
+price_CC,$\lambda_1 (T_2-T) \sum \sigma_k$,0.06804,0.16524029916206917,R_CC,0.7385784800289312
+competition_CC,$\lambda_3 T_2 \tau$,0.04536,0.11016019944137945,R_CC,0.8487386794703107
+slippage_C,$\lambda_2 \sum f_k(V)$,0.03960396039603964,0.09618122080899955,R_C,0.9449199002793103
+competition_C,$\lambda_3 T \tau$,0.02268,0.055080099720689724,R_C,1.0

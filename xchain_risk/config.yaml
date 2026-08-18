@@ -1,0 +1,61 @@
+# xchain_risk pipeline configuration.
+# Everything the run depends on lives here; `python -m xchain_risk.run
+# --config config.yaml --out results/` reproduces the whole output set.
+#
+# Values marked [paper] come from Mazor & Rottenstreich, IEEE TNSM 2026.
+# Everything else is an assumption -- change it and re-run.
+
+run:
+  out_dir: results
+  n_trials: 40000
+  seed: 1
+  G_expected: 100.0        # gross revenue of the reference opportunity, USD
+  gas_usd: 0.68            # [paper] PancakeSwap 3-swap average
+
+# Baseline configuration; scenarios below are deltas on this.
+base:
+  K1: 2                    # [paper] at most 2 swaps per exchange
+  K2: 2
+  T: 11.34                 # [paper] mean arbitrage duration, blocks
+  T2: 22.68                # assumed: leg 2 exposed twice as long
+  sigma: 0.0030            # assumed per-block pool volatility
+  depth_ratio: 0.010       # assumed trade size as fraction of reserve
+  tau: 0.002               # assumed competitor arrival rate per block
+  p_e: 0.05                # assumed leg-2 failure probability
+  l1: 1.0
+  l2: 1.0
+  l3: 1.0
+  vol_time_exp: 1.0        # 1.0 = paper's linear-in-T form; 0.5 = diffusion
+
+scenarios:
+  single-chain (3 swaps):  {K1: 3, K2: 0, T2: 11.34, p_e: 0.0, l3: 0.5}
+  cross-chain baseline:    {}
+  stable pools:            {sigma: 0.0008, depth_ratio: 0.001}
+  thin liquidity:          {depth_ratio: 0.080}
+  contested:               {tau: 0.030}
+  congested (high p_e):    {p_e: 0.20}
+  volatile alt leg:        {sigma: [0.003, 0.003, 0.012, 0.012]}
+  slow leg 2 (60 blocks):  {T2: 60.0}
+  simultaneous (Fig. 11b): {T2: 11.34, p_e: 0.20}
+
+# One-at-a-time sensitivity sweeps. Each entry is a RiskParams field and the
+# values to sweep it over, holding `base` fixed.
+sweeps:
+  p_e:         [0.0, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30]
+  T2:          [11.34, 15.0, 20.0, 30.0, 45.0, 60.0, 90.0]
+  depth_ratio: [0.0, 0.001, 0.005, 0.01, 0.02, 0.05, 0.08, 0.15]
+  tau:         [0.0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.03]
+  sigma:       [0.0, 0.0008, 0.002, 0.003, 0.006, 0.012, 0.02]
+
+# Two-way grid rendered as a viability map.
+grid:
+  x: {field: p_e, values: [0.0, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40]}
+  y: {field: T2,  values: [11.34, 20.0, 30.0, 45.0, 60.0, 90.0, 120.0]}
+
+# Revenue bands as reported empirically [paper], used for the viability panel.
+revenue_bands:
+  "0.1-0.419":  [0.1, 0.419]
+  "0.42-1.89":  [0.42, 1.89]
+  "1.9-99.9":   [1.9, 99.9]
+  "100-999.9":  [100.0, 999.9]
+  "1000+":      [1000.0, 10877.0]
